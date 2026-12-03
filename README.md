@@ -6,8 +6,6 @@ volunteers find them by browsing, filtering by location, or simply describing th
 availability to an AI-powered search; places are confirmed atomically, with emails and
 calendar invites.
 
-(The name is temporary and configurable through `BRAND_NAME`.)
-
 ## Highlights
 
 - **Browse without an account.** Sign-up is only needed to volunteer. After sign-in you return to the same opportunity.

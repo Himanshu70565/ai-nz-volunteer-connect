@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Cancel participation · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap flow section" style="max-width:640px">
+  <h1>Can't make it? That's okay.</h1>
+  <p class="muted">Thanks for letting us know. When you cancel, your place becomes available to another volunteer straight away.</p>
+  <div class="card" style="margin:1rem 0">
+    <dl class="kv"><dt>What</dt><dd>{{ reg.opportunity.title }}</dd><dt>When</dt><dd>{{ reg.shift|nice_range }}</dd><dt>Organiser</dt><dd>{{ reg.opportunity.organisation.name }}</dd></dl>
+  </div>
+  {% if late %}
+  <div class="card sun flat" role="alert" style="margin-bottom:1rem">
+    <h2 style="font-size:1.15rem">This is less than {{ reg.opportunity.cancellation_notice_hours }} hours away</h2>
+    <p style="margin:0">{{ reg.opportunity.organisation.name }} asks for {{ reg.opportunity.cancellation_notice_hours }} hours' notice, so they may struggle to fill your spot. You can still cancel. It would really help to also give them a quick heads-up:
+      <a href="mailto:{{ reg.opportunity.contact_email }}">{{ reg.opportunity.contact_email }}</a>{% if reg.opportunity.contact_phone %} · {{ reg.opportunity.contact_phone }}{% endif %}.</p>
+  </div>
+  {% endif %}
+  <form method="post" class="card">{% csrf_token %}
+    <div class="field"><label for="reason">Want to tell the organiser why? (optional)</label><input id="reason" name="reason" maxlength="300" placeholder="e.g. I'm unwell"></div>
+    <div class="row"><button class="btn coral">Yes, cancel my participation</button><a class="btn ghost" href="{% url 'volunteer_dashboard' %}">Keep my place</a></div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+<div class="loc-bar" data-location-bar>
+  {% if location %}
+    <span>📍 Showing opportunities <strong>{{ location.name }}</strong></span>
+    <button type="button" class="linklike" data-loc-open>Change</button>
+    <button type="button" class="linklike" data-loc-clear>Clear</button>
+  {% else %}
+    <button type="button" class="btn light sm" data-loc-open>📍 Find opportunities near me</button>
+  {% endif %}
+</div>
+<dialog id="loc-dialog" aria-labelledby="loc-title">
+  <h2 id="loc-title" style="font-size:1.3rem">Find opportunities near you</h2>
+  <p class="muted">If you share your location, we use it once to sort opportunities by distance. We round it to about 1 km, don't track you, and don't save it to your account.</p>
+  <p><button type="button" class="btn block" data-loc-geo>Use my current location</button></p>
+  <p class="tiny" data-loc-msg role="status"></p>
+  <form data-loc-form>
+    <label for="loc-place">Or type a suburb, town or city</label>
+    <div class="row" style="flex-wrap:nowrap"><input id="loc-place" list="nz-places" placeholder="e.g. Petone, Hamilton, Dunedin" required><button class="btn light">Go</button></div>
+  </form>
+  <p style="margin:1rem 0 0;text-align:right"><button type="button" class="btn ghost sm" data-loc-close>Not now</button></p>
+</dialog>
+<datalist id="nz-places">{% for p in nz_place_names %}<option value="{{ p }}">{% endfor %}</datalist>

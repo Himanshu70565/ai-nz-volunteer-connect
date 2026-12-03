@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}<div class="wrap section" style="padding-top:1.5rem">
+  <h1>Categories</h1>{% include "staff/_nav.html" %}
+  <div class="detail-layout">
+    <div class="card table-wrap"><table class="table"><thead><tr><th></th><th>Name</th><th>Slug</th><th>Opportunities</th><th>Active</th><th></th></tr></thead><tbody>
+      {% for c in cats %}<tr><td>{{ c.icon }}</td><td>{{ c.name }}</td><td class="tiny">{{ c.slug }}</td><td>{{ c.n }}</td><td>{{ c.active|yesno:"Yes,No" }}</td><td><a href="?edit={{ c.pk }}">Edit</a></td></tr>{% endfor %}</tbody></table></div>
+    <form method="post" class="card">{% csrf_token %}<h2 style="font-size:1.2rem">{% if edit %}Edit {{ edit.name }}{% else %}Add a category{% endif %}</h2>{% include "partials/form_fields.html" %}<button class="btn">Save</button>{% if edit %} <a href="?">Cancel</a>{% endif %}
+      <p class="tiny" style="margin-top:.6rem">Keywords help the AI and offline search recognise this category.</p></form>
+  </div></div>{% endblock %}

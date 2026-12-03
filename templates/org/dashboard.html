@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ org.name }} dashboard · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap section" style="padding-top:1.5rem">
+  <div class="spread"><div><div class="eyebrow">Organisation dashboard</div><h1>{{ org.name }}</h1></div>
+    <div class="row"><a class="btn light" href="{% url 'org_profile' %}">Edit organisation</a><a class="btn sun" href="{% url 'org_opportunity_new' %}">+ New opportunity</a></div></div>
+
+  {% if org.verification_status == "pending" %}
+  <div class="card sun flat" style="margin:1rem 0"><strong>⏳ Awaiting verification.</strong> Our team checks every organisation before its opportunities go live. You can create drafts now.
+    {% if not org.description %}<br><a href="{% url 'org_profile' %}">Complete your profile</a> (description, address, registration number) to speed this up.{% endif %}</div>
+  {% elif org.verification_status == "rejected" or org.verification_status == "suspended" %}
+  <div class="card flat" style="margin:1rem 0;background:var(--coral-soft)"><strong>{{ org.get_verification_status_display }}.</strong> {{ org.verification_note }} Contact <a href="mailto:{{ brand.support_email }}">{{ brand.support_email }}</a> if you have questions.</div>
+  {% endif %}
+
+  <div class="stats" style="margin:1.2rem 0">
+    <div class="stat"><div class="n">{{ stats.active }}</div><div class="l">Active opportunities</div></div>
+    <div class="stat"><div class="n">{{ stats.confirmed }}</div><div class="l">Confirmed volunteers (upcoming)</div></div>
+    <div class="stat"><div class="n">{{ stats.remaining }}</div><div class="l">Places still to fill</div></div>
+    <div class="stat"><div class="n">{{ stats.pending }}</div><div class="l">Sign-ups to review</div></div>
+    <div class="stat"><div class="n">{{ stats.published }}</div><div class="l">Published all-time</div></div>
+    <div class="stat"><div class="n">{{ stats.completed }}</div><div class="l">Completed events</div></div>
+  </div>
+
+  <div class="detail-layout">
+    <section class="card">
+      <h2>Your opportunities</h2>
+      {% if opps %}<div class="table-wrap"><table class="table"><thead><tr><th>Opportunity</th><th>Next date</th><th>Volunteers</th><th>Status</th></tr></thead><tbody>
+        {% for o in opps %}<tr>
+          <td><a href="{% url 'org_opportunity' o.pk %}"><strong>{{ o.title }}</strong></a><div class="tiny">{{ o.category.name }} · {{ o.city }}</div></td>
+          <td>{% if o.start_datetime %}{{ o.start_datetime|date:"D j M" }}{% else %}–{% endif %}</td>
+          <td style="min-width:130px">{{ o.confirmed_volunteers }} / {{ o.required_volunteers }}<div class="places-bar"><span style="width:{{ o|filled_pct }}%"></span></div></td>
+          <td><span class="badge {% if o.status == 'published' %}green{% elif o.status == 'fully_booked' %}sun{% elif o.status == 'cancelled' %}coral{% endif %}">{{ o.get_status_display }}</span></td>
+        </tr>{% endfor %}</tbody></table></div>
+      {% else %}<div class="empty" style="border:0"><div class="big">📣</div><p>Create your first opportunity and let volunteers know how they can help.</p><a class="btn sun" href="{% url 'org_opportunity_new' %}">Create an opportunity</a></div>{% endif %}
+    </section>
+    <aside class="card flat"><h2 style="font-size:1.2rem">Upcoming shifts</h2>
+      {% for s in upcoming %}<div class="commit" style="grid-template-columns:60px 1fr"><div class="date-tile"><div class="m">{{ s.start_datetime|date:"M" }}</div><div class="d">{{ s.start_datetime|date:"j" }}</div></div>
+        <div><a href="{% url 'org_opportunity' s.opportunity.pk %}">{{ s.opportunity.title }}</a><div class="tiny">{{ s.start_datetime|nice_time }}–{{ s.end_datetime|nice_time }} · {{ s.confirmed_count }}/{{ s.required_volunteers }} confirmed</div></div></div>
+      {% empty %}<p class="muted">No upcoming shifts.</p>{% endfor %}</aside>
+  </div>
+</div>
+{% endblock %}

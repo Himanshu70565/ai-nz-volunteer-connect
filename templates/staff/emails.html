@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}<div class="wrap section" style="padding-top:1.5rem">
+  <h1>Email log</h1>{% include "staff/_nav.html" %}
+  <form method="post" style="margin-bottom:1rem">{% csrf_token %}<button class="btn light">Retry failed emails</button> <span class="tiny">Safe to run any time: delivered emails are never sent twice.</span></form>
+  <div class="card table-wrap"><table class="table"><thead><tr><th>When</th><th>To</th><th>Type</th><th>Subject</th><th>Status</th><th>Attempts</th></tr></thead><tbody>
+  {% for e in logs %}<tr><td class="tiny">{{ e.created_at|date:"j M H:i" }}</td><td>{{ e.recipient }}</td><td class="tiny">{{ e.template_type }}</td><td>{{ e.subject }}</td>
+    <td><span class="badge {% if e.status == 'sent' %}green{% elif e.status == 'failed' %}coral{% elif e.status == 'dev_logged' %}sample{% endif %}">{{ e.get_status_display }}</span>{% if e.error_message %}<div class="tiny">{{ e.error_message|truncatechars:80 }}</div>{% endif %}</td><td>{{ e.attempts }}</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}

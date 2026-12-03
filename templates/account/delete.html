@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="wrap section" style="max-width:560px"><div class="card">
+  <h1>Delete your account</h1>
+  <p>We'll cancel any upcoming volunteering (and let the organisers know), then permanently delete your profile and account. This can't be undone.</p>
+  {% if user.is_org %}<p><strong>Organisation accounts:</strong> all your active opportunities will be cancelled and volunteers notified.</p>{% endif %}
+  <form method="post">{% csrf_token %}<div class="field"><label for="ce">Type your email ({{ user.email }}) to confirm</label><input id="ce" name="confirm_email" type="email" required autocomplete="off"></div>
+    <div class="row"><button class="btn coral">Delete my account</button><a class="btn ghost" href="{% url 'profile' %}">Keep my account</a></div></form>
+</div></div>
+{% endblock %}

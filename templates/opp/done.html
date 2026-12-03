@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}You're in! · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap celebrate section">
+  <div class="burst" aria-hidden="true">{% if reg.status == "confirmed" %}🎉{% else %}💛{% endif %}</div>
+  {% if reg.status == "confirmed" %}
+    <h1>You're in! Your contribution is making a difference.</h1>
+    <p class="muted" style="font-size:1.1rem">{{ reg.opportunity.organisation.name }} is expecting you. Thank you for giving your time.</p>
+  {% else %}
+    <h1>Thank you for stepping up!</h1>
+    <p class="muted" style="font-size:1.1rem">{{ reg.opportunity.organisation.name }} confirms each volunteer. We'll let you know as soon as your place is confirmed.</p>
+  {% endif %}
+  <div class="card" style="text-align:left;margin:1.5rem 0">
+    <dl class="kv">
+      <dt>What</dt><dd>{{ reg.opportunity.title }}</dd>
+      <dt>When</dt><dd>{{ reg.shift|nice_range }}</dd>
+      <dt>Where</dt><dd>{{ location_text }}</dd>
+      <dt>Contact</dt><dd>{{ reg.opportunity.contact_name }} · {{ reg.opportunity.contact_email }}</dd>
+    </dl>
+  </div>
+  {% if reg.status == "confirmed" %}
+  <div class="row" style="justify-content:center">
+    <a class="btn" href="{{ gcal }}" target="_blank" rel="noopener">Add to Google Calendar</a>
+    <a class="btn light" href="{% url 'registration_ics' reg.pk %}">Download .ics (Apple, Outlook)</a>
+  </div>
+  {% endif %}
+  <p class="tiny" style="margin-top:1rem">
+    {% if email.status == "sent" %}📬 We've emailed the details to {{ reg.volunteer.email }}{% if reg.status == "confirmed" %} with a calendar invitation{% endif %}.
+    {% elif email.status == "dev_logged" %}Email delivery isn't set up in this environment, so no email was sent. Your place is confirmed.
+    {% elif email.status == "failed" %}We couldn't send your confirmation email just now, but your place is safe and we'll retry.
+    {% else %}A confirmation email is on its way.{% endif %}
+  </p>
+  <p style="margin-top:1.5rem"><a href="{% url 'volunteer_dashboard' %}">Go to my volunteering →</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}<div class="wrap section" style="padding-top:1.5rem">
+  <h1>Users</h1>{% include "staff/_nav.html" %}
+  <form class="row" style="margin-bottom:1rem"><input name="q" value="{{ q }}" placeholder="Search email or name" style="max-width:320px"><button class="btn light">Search</button></form>
+  <div class="card table-wrap"><table class="table"><thead><tr><th>Email</th><th>Role</th><th>Joined</th><th>Verified</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for u in users %}<tr><td>{{ u.email }}</td><td>{{ u.get_role_display }}</td><td>{{ u.date_joined|date:"j M Y" }}</td><td>{{ u.email_verified|yesno:"Yes,No" }}</td><td>{% if u.is_active %}<span class="badge green">Active</span>{% else %}<span class="badge coral">Suspended</span>{% endif %}</td>
+    <td>{% if not u.is_platform_admin %}<form method="post" action="{% url 'staff_user_action' u.pk %}">{% csrf_token %}{% if u.is_active %}<button class="btn danger sm" name="action" value="suspend" data-confirm="Suspend {{ u.email }}?">Suspend</button>{% else %}<button class="btn light sm" name="action" value="reactivate">Reactivate</button>{% endif %}</form>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div></div>{% endblock %}

@@ -9,6 +9,8 @@ from django.conf import settings
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from core.timefmt import hour12
+
 from .calendar import google_calendar_url, ics_for, location_text
 from .email import queue_email
 from .models import Notification
@@ -20,7 +22,7 @@ def notify_in_app(user, type_, title, message, link=""):
 
 def _when(shift):
     s, e = timezone.localtime(shift.start_datetime), timezone.localtime(shift.end_datetime)
-    return f"{s:%A %-d %B %Y}, {s:%-I:%M %p} – {e:%-I:%M %p}".replace(":00 ", " ")
+    return f"{s:%A} {s.day} {s:%B %Y}, {hour12(s)}:{s:%M %p} – {hour12(e)}:{e:%M %p}".replace(":00 ", " ")
 
 
 def _send(*, key, to, kind, subject, heading, intro, details=(), paragraphs=(), buttons=(), ref="", attachment=None):

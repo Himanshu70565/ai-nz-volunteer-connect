@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}My volunteering · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap section" style="padding-top:1.5rem">
+  <div class="spread"><div><div class="eyebrow">Kia ora{% if profile %}, {{ profile.full_name }}{% endif %}</div><h1>My volunteering</h1></div>
+    <div class="row"><a class="btn light" href="{% url 'profile' %}">Edit profile</a><a class="btn" href="{% url 'opportunity_list' %}">Find something new</a></div></div>
+
+  <div class="stats" style="margin:1.2rem 0 1.6rem" aria-label="My impact">
+    <div class="stat"><div class="n">{{ upcoming|length }}</div><div class="l">Upcoming commitment{{ upcoming|length|pluralize }}</div></div>
+    <div class="stat"><div class="n">{{ impact.hours }}</div><div class="l">Hours volunteered</div></div>
+    <div class="stat"><div class="n">{{ impact.events }}</div><div class="l">Events attended</div></div>
+    <div class="stat"><div class="n">{{ impact.orgs }}</div><div class="l">Organisations supported</div></div>
+  </div>
+  <p class="tiny" style="margin-top:-1rem">Impact counts only events the organiser has marked as attended.</p>
+
+  <div class="detail-layout">
+    <div class="stack">
+      <section class="card" aria-labelledby="up-h">
+        <h2 id="up-h">My upcoming volunteering</h2>
+        {% for r in upcoming %}
+        <div class="commit">
+          <div class="date-tile"><div class="m">{{ r.shift.start_datetime|date:"M" }}</div><div class="d">{{ r.shift.start_datetime|date:"j" }}</div><div class="w">{{ r.shift.start_datetime|date:"D" }}</div></div>
+          <div>
+            <h3 style="margin:0"><a href="{{ r.opportunity.get_absolute_url }}">{{ r.opportunity.title }}</a></h3>
+            <div class="meta"><span>🕒 {{ r.shift.start_datetime|nice_time }}–{{ r.shift.end_datetime|nice_time }}</span><span>📍 {{ r.opportunity.address }}, {{ r.opportunity.city }}</span><span>🏷 {{ r.opportunity.organisation.name }}</span></div>
+            <div class="row" style="margin-top:.6rem"><span class="badge green">Confirmed</span>
+              <a class="btn light sm" href="{{ r.gcal }}" target="_blank" rel="noopener">Add to Google Calendar</a>
+              <a class="btn ghost sm" href="{% url 'registration_ics' r.pk %}">.ics</a>
+              <a class="btn danger sm" href="{% url 'cancel_registration' r.pk %}">Cancel participation</a></div>
+          </div>
+        </div>
+        {% empty %}<div class="empty" style="border:0"><div class="big">🌱</div><p>No upcoming volunteering yet. Your next way to help is waiting!</p><a class="btn" href="{% url 'ai_search' %}">✨ Find something that fits</a></div>{% endfor %}
+      </section>
+
+      {% if pending %}<section class="card"><h2>Waiting for confirmation</h2>
+        {% for r in pending %}<div class="commit"><div class="date-tile"><div class="m">{{ r.shift.start_datetime|date:"M" }}</div><div class="d">{{ r.shift.start_datetime|date:"j" }}</div><div class="w">{{ r.shift.start_datetime|date:"D" }}</div></div>
+          <div><h3 style="margin:0"><a href="{{ r.opportunity.get_absolute_url }}">{{ r.opportunity.title }}</a></h3><p class="tiny">{{ r.opportunity.organisation.name }} will confirm your place.</p><a class="btn ghost sm" href="{% url 'cancel_registration' r.pk %}">Withdraw</a></div></div>{% endfor %}
+      </section>{% endif %}
+
+      <section class="card"><h2>My volunteering history</h2>
+        {% if history %}<div class="table-wrap"><table class="table"><thead><tr><th>Opportunity</th><th>Date</th><th>Status</th></tr></thead><tbody>
+          {% for r in history %}<tr><td><a href="{{ r.opportunity.get_absolute_url }}">{{ r.opportunity.title }}</a><div class="tiny">{{ r.opportunity.organisation.name }}</div></td><td>{{ r.shift.start_datetime|date:"j M Y" }}</td>
+            <td><span class="badge {% if r.status == 'attended' %}green{% elif r.status == 'cancelled' or r.status == 'rejected' %}coral{% endif %}">{{ r.get_status_display }}</span>{% if r.cancelled_by == "organisation" %}<div class="tiny">Event cancelled by organiser</div>{% endif %}</td></tr>{% endfor %}
+        </tbody></table></div>{% else %}<p class="muted">Your past volunteering will appear here.</p>{% endif %}
+      </section>
+    </div>
+    <aside class="stack">
+      {% if suggestions %}<section class="card sage flat"><h2 style="font-size:1.2rem">Picked for you</h2><p class="tiny">Based on the causes in your profile.</p>
+        {% for o in suggestions %}<p style="margin:.6rem 0"><a href="{{ o.get_absolute_url }}"><strong>{{ o.title }}</strong></a><br><span class="tiny">{{ o.city }} · {% places_label o.available_positions %}</span></p>{% endfor %}</section>
+      {% elif profile and not profile.interests %}<section class="card sun flat"><h2 style="font-size:1.2rem">Get better suggestions</h2><p class="muted">Tell us which causes you care about and we'll suggest opportunities for you.</p><a class="btn" href="{% url 'profile' %}">Add interests</a></section>{% endif %}
+      <section class="card flat"><h2 style="font-size:1.2rem">My profile</h2>
+        {% if profile %}<p class="muted" style="margin:0">{{ profile.city|default:"Add your town" }}{% if profile.skills %} · {{ profile.skills|join:", " }}{% endif %}</p>{% endif %}
+        <p style="margin:.6rem 0 0"><a href="{% url 'profile' %}">Update profile & notifications →</a></p></section>
+    </aside>
+  </div>
+</div>
+{% endblock %}

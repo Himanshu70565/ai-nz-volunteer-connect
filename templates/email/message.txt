@@ -1,0 +1,14 @@
+{% autoescape off %}{{ heading }}
+
+{{ intro }}
+{% if details %}
+{% for k, v in details %}{{ k }}: {{ v }}
+{% endfor %}{% endif %}{% for p in paragraphs %}
+{{ p }}
+{% endfor %}{% for label, url in buttons %}
+{{ label }}: {{ url }}{% endfor %}
+
+Ngā mihi,
+{{ brand.name }}
+{{ brand.tagline }}
+{% endautoescape %}

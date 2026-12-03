@@ -1,0 +1,6 @@
+Django>=5.1,<6
+psycopg[binary]>=3.2
+python-dotenv>=1.0
+google-genai>=1.0
+resend>=2.0
+Pillow>=10

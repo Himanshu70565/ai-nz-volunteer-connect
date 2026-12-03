@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{% if opp %}Edit{% else %}New{% endif %} opportunity · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap section" style="padding-top:1.5rem;max-width:900px">
+  <a class="tiny" href="{% if opp %}{% url 'org_opportunity' opp.pk %}{% else %}{% url 'org_dashboard' %}{% endif %}">← Back</a>
+  <h1>{% if opp %}Edit “{{ opp.title }}”{% else %}Create an opportunity{% endif %}</h1>
+  <p class="muted">Clear, friendly details help the right people say yes. Times are in New Zealand time.</p>
+  {% if form.errors or shifts.non_form_errors %}<ul class="messages"><li class="error">Please check the highlighted fields below.</li></ul>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
+    {% with f=form %}
+    <section class="card"><fieldset><legend>The basics</legend>
+      <div class="field"><label for="{{ f.title.id_for_label }}">Opportunity title</label>{{ f.title }}{{ f.title.errors }}</div>
+      <div class="field"><label for="{{ f.summary.id_for_label }}">Short description</label>{{ f.summary }}<div class="help">{{ f.summary.help_text }}</div>{{ f.summary.errors }}</div>
+      <div class="grid-2"><div class="field"><label for="{{ f.category.id_for_label }}">Category</label>{{ f.category }}{{ f.category.errors }}</div>
+        <div class="field"><label for="{{ f.experience_level.id_for_label }}">Experience</label>{{ f.experience_level }}</div></div>
+      <div class="field"><label for="{{ f.description.id_for_label }}">Full description</label>{{ f.description }}{{ f.description.errors }}</div>
+      <div class="field"><label for="{{ f.responsibilities.id_for_label }}">What volunteers will do</label>{{ f.responsibilities }}<div class="help">{{ f.responsibilities.help_text }}</div>{{ f.responsibilities.errors }}</div>
+      <div class="field"><label for="{{ f.required_skills.id_for_label }}">Skills (optional)</label>{{ f.required_skills }}<div class="help">{{ f.required_skills.help_text }}</div></div>
+      <div class="field"><label for="{{ f.image.id_for_label }}">Image (optional)</label>{{ f.image }}{{ f.image.errors }}</div>
+    </fieldset></section>
+
+    <section class="card"><fieldset><legend>Where</legend>
+      <div class="field"><label for="{{ f.address.id_for_label }}">Address or meeting point</label>{{ f.address }}<div class="help">{{ f.address.help_text }}</div>{{ f.address.errors }}</div>
+      <div class="grid-3"><div class="field"><label for="{{ f.suburb.id_for_label }}">Suburb</label>{{ f.suburb }}</div><div class="field"><label for="{{ f.city.id_for_label }}">Town / city</label>{{ f.city }}{{ f.city.errors }}</div><div class="field"><label for="{{ f.region.id_for_label }}">Region</label>{{ f.region }}</div></div>
+      <div class="grid-2"><div class="field"><label for="{{ f.latitude.id_for_label }}">{{ f.latitude.label }}</label>{{ f.latitude }}<div class="help">{{ f.latitude.help_text }}</div>{{ f.latitude.errors }}</div><div class="field"><label for="{{ f.longitude.id_for_label }}">{{ f.longitude.label }}</label>{{ f.longitude }}</div></div>
+      <div class="field"><label class="check">{{ f.is_outdoor }} {{ f.is_outdoor.label }}</label></div>
+    </fieldset></section>
+
+    <section class="card"><fieldset><legend>When, and how many people</legend>
+      <div class="field"><label for="{{ f.kind.id_for_label }}">{{ f.kind.label }}</label>{{ f.kind }}</div>
+      {{ shifts.management_form }}
+      {% if shifts.non_form_errors %}<ul class="errorlist">{% for e in shifts.non_form_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      <div id="shift-rows">
+        {% for s in shifts %}<div class="shift-row">{{ s.id }}
+          <div class="field"><label for="{{ s.date.id_for_label }}">Date</label>{{ s.date }}</div>
+          <div class="field"><label for="{{ s.start.id_for_label }}">Start</label>{{ s.start }}</div>
+          <div class="field"><label for="{{ s.end.id_for_label }}">End</label>{{ s.end }}</div>
+          <div class="field"><label for="{{ s.required_volunteers.id_for_label }}">Volunteers needed</label>{{ s.required_volunteers }}{% if s.required_volunteers.help_text %}<div class="help">{{ s.required_volunteers.help_text }}</div>{% endif %}</div>
+          <div class="field">{% if s.instance.pk %}<label class="tiny" style="font-weight:600">{{ s.DELETE }} Remove</label>{% endif %}</div>
+          {% if s.errors %}<div style="grid-column:1/-1">{{ s.non_field_errors }}{% for fld in s %}{{ fld.errors }}{% endfor %}</div>{% endif %}
+        </div>{% endfor %}
+      </div>
+      <template id="shift-template"><div class="shift-row">{% with s=shifts.empty_form %}{{ s.id }}
+          <div class="field"><label for="{{ s.date.id_for_label }}">Date</label>{{ s.date }}</div>
+          <div class="field"><label for="{{ s.start.id_for_label }}">Start</label>{{ s.start }}</div>
+          <div class="field"><label for="{{ s.end.id_for_label }}">End</label>{{ s.end }}</div>
+          <div class="field"><label for="{{ s.required_volunteers.id_for_label }}">Volunteers needed</label>{{ s.required_volunteers }}</div><div></div>{% endwith %}</div></template>
+      <button type="button" class="btn light sm" data-add-shift>+ Add another date</button>
+      <div class="grid-2" style="margin-top:1rem"><div class="field"><label for="{{ f.registration_deadline.id_for_label }}">Registration deadline (optional)</label>{{ f.registration_deadline }}</div>
+        <div class="field"><label for="{{ f.cancellation_notice_hours.id_for_label }}">Cancellation notice (hours)</label>{{ f.cancellation_notice_hours }}<div class="help">{{ f.cancellation_notice_hours.help_text }}</div></div></div>
+      <div class="field"><label class="check">{{ f.requires_approval }} <span>{{ f.requires_approval.label }}<span class="tiny" style="display:block">{{ f.requires_approval.help_text }}. Otherwise people are confirmed instantly while places remain.</span></span></label></div>
+    </fieldset></section>
+
+    <section class="card"><fieldset><legend>Requirements & safeguarding</legend>
+      <div class="grid-2"><div class="field"><label for="{{ f.min_age.id_for_label }}">Minimum age (optional)</label>{{ f.min_age }}</div><div class="field"><label for="{{ f.physical_requirements.id_for_label }}">Physical requirements (optional)</label>{{ f.physical_requirements }}</div></div>
+      <div class="checks">
+        {% for b in f %}{% if b.name in "training_provided own_transport_required expenses_reimbursed police_vetting_required references_required works_with_children_or_vulnerable emergency_contact_required" %}<label class="check">{{ b }} <span>{{ b.label }}{% if b.help_text %}<span class="tiny" style="display:block">{{ b.help_text }}</span>{% endif %}</span></label>{% endif %}{% endfor %}
+      </div>
+    </fieldset></section>
+
+    <section class="card"><fieldset><legend>Practical details</legend>
+      <div class="grid-3"><div class="field"><label for="{{ f.contact_name.id_for_label }}">Contact person</label>{{ f.contact_name }}{{ f.contact_name.errors }}</div><div class="field"><label for="{{ f.contact_email.id_for_label }}">Contact email</label>{{ f.contact_email }}{{ f.contact_email.errors }}</div><div class="field"><label for="{{ f.contact_phone.id_for_label }}">Contact phone (optional)</label>{{ f.contact_phone }}</div></div>
+      <div class="grid-2"><div class="field"><label for="{{ f.what_to_bring.id_for_label }}">Clothing or equipment (optional)</label>{{ f.what_to_bring }}</div><div class="field"><label for="{{ f.accessibility_info.id_for_label }}">Accessibility information (optional)</label>{{ f.accessibility_info }}</div></div>
+      <div class="field"><label for="{{ f.special_instructions.id_for_label }}">Special instructions (optional)</label>{{ f.special_instructions }}</div>
+    </fieldset></section>
+    {% endwith %}
+    {% if form.non_field_errors %}<div class="card flat">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row">
+      <button class="btn sun lg" name="then" value="publish">{% if opp and opp.status != "draft" %}Save changes{% else %}Save & publish{% endif %}</button>
+      {% if not opp or opp.status == "draft" %}<button class="btn light lg" name="then" value="draft">Save as draft</button>{% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

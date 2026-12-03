@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}<div class="wrap section" style="padding-top:1.5rem">
+  <h1>Organisations</h1>{% include "staff/_nav.html" %}
+  <div class="row" style="margin-bottom:1rem"><a class="chip {% if not status %}on{% endif %}" href="?">All</a>{% for k, v in statuses %}<a class="chip {% if status == k %}on{% endif %}" href="?status={{ k }}">{{ v }}</a>{% endfor %}</div>
+  {% for o in orgs %}<section class="card" style="margin-bottom:.8rem">
+    <div class="spread"><div><h2 style="font-size:1.2rem;margin:0">{{ o.name }}</h2><p class="tiny" style="margin:0">{{ o.get_organisation_type_display }} · {{ o.city }} · Reg. no: {{ o.registration_number|default:"none given" }} · {{ o.n_opps }} opportunities · owner {{ o.owner.email }}{% if not o.owner.email_verified %} (email unverified){% endif %}</p></div>
+      <span class="badge {% if o.is_verified %}green{% elif o.verification_status == 'pending' %}sun{% else %}coral{% endif %}">{{ o.get_verification_status_display }}</span></div>
+    <p class="muted" style="margin:.6rem 0">{{ o.description|truncatewords:50|default:"No description yet." }}</p>
+    <p class="tiny">{{ o.contact_person }} · {{ o.contact_email }} {{ o.contact_phone }}{% if o.website %} · <a href="{{ o.website }}" target="_blank" rel="noopener">{{ o.website }}</a>{% endif %}</p>
+    {% if o.verification_note %}<p class="tiny">Note: {{ o.verification_note }}{% if o.verified_by %} (by {{ o.verified_by.email }}, {{ o.verified_at|date:"j M Y" }}){% endif %}</p>{% endif %}
+    <form method="post" action="{% url 'staff_org_action' o.pk %}" class="row">{% csrf_token %}
+      <input name="note" maxlength="300" placeholder="How you checked them, or why (required to verify)" style="flex:1;min-width:240px">
+      <button class="btn sm" name="action" value="verify">Verify</button><button class="btn light sm" name="action" value="reject">Reject</button>
+      <button class="btn danger sm" name="action" value="suspend">Suspend</button>{% if o.verification_status != "pending" %}<button class="btn ghost sm" name="action" value="reset">Back to pending</button>{% endif %}
+    </form></section>{% empty %}<p class="muted">None.</p>{% endfor %}
+</div>{% endblock %}

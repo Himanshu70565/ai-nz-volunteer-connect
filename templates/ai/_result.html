@@ -1,0 +1,14 @@
+<div class="bubble ai" role="status">
+  <p style="margin:0">{{ result.reply }}</p>
+  {% if result.chips %}<div class="filters-chips" aria-label="What I searched for">{% for c in result.chips %}<span class="badge green">{{ c }}</span>{% endfor %}</div>{% endif %}
+  {% if result.needs_location %}<p style="margin:.7rem 0 0"><button type="button" class="btn sm" data-loc-open>📍 Share my location</button></p>{% endif %}
+  {% if result.suggestions %}<div class="row" style="margin-top:.7rem">{% for label, prompt in result.suggestions %}<button type="button" class="chip" data-ai-prompt="{{ prompt }}">{{ label }}</button>{% endfor %}</div>{% endif %}
+</div>
+{% if result.opportunities %}<div class="cards">{% for o in result.opportunities %}{% include "partials/opp_card.html" %}{% endfor %}</div>
+<div class="row"><span class="tiny">Refine:</span>
+  <button type="button" class="chip" data-ai-prompt="Show only opportunities within 5 km">Within 5 km</button>
+  <button type="button" class="chip" data-ai-prompt="Only show roles on weekends">Weekends only</button>
+  <button type="button" class="chip" data-ai-prompt="Find opportunities that don't require experience">No experience needed</button>
+  <button type="button" class="chip" data-ai-prompt="I prefer outdoor work">Outdoors</button>
+  <button type="button" class="chip" data-ai-prompt="Show me something closer">Something closer</button>
+</div>{% endif %}

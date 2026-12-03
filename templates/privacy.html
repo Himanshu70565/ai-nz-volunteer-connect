@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Privacy notice · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap section prose">
+  <h1>Privacy notice</h1>
+  <p class="muted">Written with the New Zealand Privacy Act 2020 in mind. This is a development draft and should be reviewed before launch.</p>
+  <h2>What we collect, and why</h2>
+  <ul>
+    <li><strong>Account details</strong> (name, email, password hash) to run your account.</li>
+    <li><strong>Volunteer profile</strong> (town, skills, interests, languages, availability, optional phone and emergency contact) to suggest opportunities and help organisers plan.</li>
+    <li><strong>Registrations</strong> (which opportunities you join, cancel or attend) to hold your place and show your impact.</li>
+    <li><strong>Approximate location</strong>, only if you choose to share it, to sort opportunities by distance. It's rounded to about 1 km, kept for your browsing session, and not tracked or saved to your account.</li>
+    <li><strong>Search messages</strong> you type into the AI helper are sent to Google Gemini to understand your request. Don't include sensitive personal information.</li>
+  </ul>
+  <h2>Who sees your information</h2>
+  <p>Public visitors never see your contact details. When you sign up for an opportunity, that organisation sees your name, email, skills and any note you write. Your phone number and emergency contact are shared only if you tick the box for that event. Organisations can only see volunteers for their own opportunities.</p>
+  <h2>Safeguarding</h2>
+  <p>Some roles involve children or vulnerable people and may need police vetting, references or minimum ages. Organisations set and manage these checks; {{ brand.name }} does not carry them out or claim they've been done.</p>
+  <h2>Your rights</h2>
+  <p>You can access and correct your information on your profile page, download a copy of it, or delete your account at any time. Deleting your account cancels upcoming registrations (organisers are told) and removes your personal information.</p>
+  <h2>Contact</h2>
+  <p>Questions or concerns: <a href="mailto:{{ brand.support_email }}">{{ brand.support_email }}</a>. You can also contact the Office of the Privacy Commissioner.</p>
+</div>
+{% endblock %}

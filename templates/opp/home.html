@@ -1,0 +1,95 @@
+{% extends "base.html" %}{% load ui %}
+{% block content %}
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Volunteering across Aotearoa</div>
+      <h1>Give your time. <em>Make a difference.</em></h1>
+      <p class="lede">Discover meaningful volunteering opportunities near you. Connect with local organisations, support your community and make every hour count.</p>
+      {% include "partials/ai_box.html" %}
+      <div class="ai-examples" aria-label="Example searches">
+        {% for e in examples %}<a class="chip" href="{% url 'ai_search' %}?q={{ e|urlencode }}&new=1">{{ e }}</a>{% endfor %}
+      </div>
+      <div class="row" style="margin-top:1.6rem">
+        <a class="btn" href="{% url 'opportunity_list' %}">Browse all opportunities</a>
+        {% if not user.is_authenticated %}<a class="btn light" href="{% url 'signup' %}">Join as a volunteer</a>
+        <a class="btn ghost" href="{% url 'signup_org' %}">Register your organisation →</a>{% endif %}
+      </div>
+      <div style="margin-top:1.2rem">{% include "partials/location_bar.html" %}</div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="card" style="transform:rotate(1.5deg);max-width:340px;margin-left:auto"><p class="tiny" style="margin:0 0 .4rem">Example listing</p>
+        <div class="row" style="justify-content:space-between"><span class="badge green">🌿 Environment</span><span class="badge sun">3 places left</span></div>
+        <h3 style="font-family:var(--display);font-size:1.25rem;margin:.7rem 0 .3rem">Beach clean-up at Lyall Bay</h3>
+        <p class="tiny">Saturday · 10am–1pm · Wellington</p>
+        <div class="places-bar"><span style="width:70%"></span></div>
+        <p class="tiny" style="margin:.5rem 0 0">One more person has joined the team!</p>
+      </div>
+      <div class="stat-pill" style="margin:1.2rem 0 0 1rem">💚 {{ open_count }} opportunit{{ open_count|pluralize:"y,ies" }} · {{ places_open }} places open right now</div>
+    </div>
+  </div>
+</section>
+
+{% if nearby %}
+<section class="section" style="padding-bottom:0"><div class="wrap">
+  <div class="spread"><div><div class="eyebrow">Near you</div><h2>Opportunities {{ location.name }}</h2></div><a href="{% url 'opportunity_list' %}?sort=nearest">See all nearby →</a></div>
+  <div class="cards" style="margin-top:1rem">{% for o in nearby %}{% include "partials/opp_card.html" %}{% endfor %}</div>
+</div></section>
+{% endif %}
+
+<section class="section"><div class="wrap">
+  <div class="spread"><div><div class="eyebrow">Coming up</div><h2>Upcoming community events</h2></div><a href="{% url 'opportunity_list' %}">Browse everything →</a></div>
+  {% if upcoming %}<div class="cards" style="margin-top:1rem">{% for o in upcoming %}{% include "partials/opp_card.html" %}{% endfor %}</div>
+  {% else %}<div class="empty" style="margin-top:1rem"><div class="big">🌱</div><p>New opportunities are on their way. Check back soon!</p></div>{% endif %}
+</div></section>
+
+<section class="section" style="padding-top:0"><div class="wrap">
+  <div class="eyebrow">Find your cause</div><h2>Popular ways to help</h2>
+  <div class="cat-grid" style="margin-top:1rem">
+    {% for c in categories %}<a class="cat-tile" href="{% url 'opportunity_list' %}?category={{ c.slug }}"><span class="ic cat-{{ c.slug }}">{{ c.icon }}</span><span>{{ c.name }}<small>{% if c.n %}{{ c.n }} open{% else %}Coming soon{% endif %}</small></span></a>{% endfor %}
+  </div>
+</div></section>
+
+<section class="section" style="background:var(--cream-2)"><div class="wrap">
+  <div class="center"><div class="eyebrow">How it works</div><h2>Finding your way to help is simple</h2></div>
+  <div class="steps" style="margin-top:1.4rem">
+    <div><h3>Tell us when you're free</h3><p class="muted">Type it like you'd say it, like “Saturday morning near Petone”, or browse and filter.</p></div>
+    <div><h3>Pick something that fits</h3><p class="muted">See real places available, the time, the location and exactly what you'll be doing.</p></div>
+    <div><h3>Say “I'm available”</h3><p class="muted">Confirm in a few taps. Your place is held, and the organisers know you're coming.</p></div>
+    <div><h3>Show up and make a difference</h3><p class="muted">You'll get a confirmation email and calendar invite. Plans change? Cancel easily so someone else can go.</p></div>
+  </div>
+</div></section>
+
+<section class="section band"><div class="wrap">
+  <div class="eyebrow" style="color:var(--sun)">Why volunteer?</div><h2>Small actions, real difference</h2>
+  <div class="why" style="margin-top:1.2rem">
+    <div><h3>💛 Your time changes someone's day</h3><p class="muted">An hour at a food bank, a morning planting trees: it all adds up for real people and places.</p></div>
+    <div><h3>🤝 Stronger communities</h3><p class="muted">Meet neighbours, make friends and feel more at home where you live.</p></div>
+    <div><h3>🌱 Grow your skills</h3><p class="muted">Try something new, build experience, or use the skills you already have for good.</p></div>
+    <div><h3>⏱ Fits around your life</h3><p class="muted">One-off events or regular shifts, whatever suits you this week.</p></div>
+  </div>
+</div></section>
+
+{% if orgs %}
+<section class="section"><div class="wrap">
+  <div class="eyebrow">Organisations looking for volunteers</div><h2>Groups who'd love your help</h2>
+  <div class="cards" style="margin-top:1rem;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">
+    {% for org in orgs %}<a class="card flat" style="text-decoration:none;color:inherit" href="{% url 'organisation_public' org.pk %}">
+      <div class="org row"><span class="logo-dot" style="width:40px;height:40px">{% if org.logo %}<img src="{{ org.logo.url }}" alt="">{% else %}{{ org.initials }}{% endif %}</span><strong>{{ org.name }}</strong></div>
+      <p class="tiny" style="margin:.5rem 0 0">{{ org.city }} · {{ org.open_roles }} open role{{ org.open_roles|pluralize }}</p></a>{% endfor %}
+  </div>
+</div></section>
+{% endif %}
+
+<section class="section" style="padding-top:0"><div class="wrap">
+  <div class="spread"><div><div class="eyebrow">Community stories</div><h2>Why people give their time</h2></div><span class="badge sample">Sample stories for development</span></div>
+  <div class="cards" style="margin-top:1rem">{% for who, text in stories %}<figure class="quote" style="margin:0"><p>{{ text }}</p><figcaption class="tiny">{{ who }}</figcaption></figure>{% endfor %}</div>
+</div></section>
+
+<section class="section" style="padding-top:0"><div class="wrap">
+  <div class="card sun" style="display:grid;gap:1rem;align-items:center;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+    <div><div class="eyebrow">For organisations</div><h2>Become an organisation partner</h2><p class="muted">Post opportunities in minutes, say how many people you need, and we'll handle sign-ups, reminders and calendar invites. Free for not-for-profits and community groups.</p></div>
+    <div class="row" style="justify-content:flex-end"><a class="btn lg" href="{% url 'signup_org' %}">Register your organisation</a></div>
+  </div>
+</div></section>
+{% endblock %}

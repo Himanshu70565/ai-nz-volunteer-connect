@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Organisation profile · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap section" style="padding-top:1.5rem;max-width:860px">
+  <h1>Your organisation</h1>
+  <p class="muted">This is shown to volunteers on your opportunities. Status: <span class="badge {% if org.is_verified %}green{% else %}sun{% endif %}">{{ org.get_verification_status_display }}</span></p>
+  <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+    <div class="grid-2">{% include "partials/form_fields.html" %}</div>
+    <fieldset id="n"><legend>Notifications</legend><div class="field"><label class="check">{{ prefs.notify_new_volunteers }} {{ prefs.notify_new_volunteers.label }}</label></div>
+      {{ prefs.notify_reminders.as_hidden }}{{ prefs.notify_updates.as_hidden }}<p class="tiny">In-app notifications are always on.</p></fieldset>
+    <button class="btn lg">Save</button>
+  </form>
+  <p class="tiny" style="margin-top:1rem"><a href="{% url 'delete_account' %}">Close this account</a></p>
+</div>
+{% endblock %}

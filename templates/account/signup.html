@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if role_label == "organisation" %}Register your organisation{% else %}Join as a volunteer{% endif %} · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap section" style="max-width:560px">
+  <div class="card">
+    {% if role_label == "organisation" %}
+      <div class="eyebrow">For organisations</div><h1>Find the volunteers you need</h1>
+      <p class="muted">Free for charities, community groups and not-for-profits. Our team verifies every organisation before its opportunities go live. That keeps volunteers safe and builds trust.</p>
+    {% else %}
+      <div class="eyebrow">Join the community</div><h1>Give a little time. Make a real difference.</h1>
+      <p class="muted">Create a free account to sign up for opportunities, get reminders and keep track of your volunteering.</p>
+    {% endif %}
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "partials/form_fields.html" %}
+      <p class="tiny">Read our <a href="{% url 'privacy' %}" target="_blank">privacy notice</a> to see what we collect and why.</p>
+      <button class="btn sun block lg">{% if role_label == "organisation" %}Create organisation account{% else %}Create my account{% endif %}</button>
+    </form>
+    <p class="tiny" style="margin-top:1rem">Already have an account? <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign in</a>
+      · {% if role_label == "organisation" %}<a href="{% url 'signup' %}">Join as a volunteer instead</a>{% else %}<a href="{% url 'signup_org' %}">Registering an organisation?</a>{% endif %}</p>
+  </div>
+</div>
+{% endblock %}

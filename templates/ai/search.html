@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Ask our AI helper · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap section" style="padding-top:1.5rem;max-width:1100px">
+  <div class="spread"><div><div class="eyebrow">✨ AI-powered search</div><h1>Find your way to make a difference</h1>
+    <p class="muted" style="margin:0">Tell us when you're free, where you are and how you'd like to help. We'll match you with real opportunities that still have places.</p></div>
+    <span class="badge {% if ai_live %}green{% else %}sample{% endif %}" title="{% if ai_live %}Understanding powered by Google Gemini{% else %}Set GEMINI_API_KEY to enable Gemini{% endif %}">{% if ai_live %}Powered by Gemini{% else %}Smart search (offline mode){% endif %}</span></div>
+  <div style="margin:1rem 0">{% include "partials/location_bar.html" with location=request.session.location %}</div>
+  <div class="ai-thread" id="ai-thread" aria-live="polite">
+    {% if result %}
+      <div class="bubble user">{{ request.POST.q|default:request.GET.q }}</div>
+      {% include "ai/_result.html" %}
+    {% else %}
+      <div class="bubble ai"><p style="margin:0">Kia ora! 👋 What would you like to do? For example: <em>“I'm free Saturday morning near Petone and love animals.”</em></p></div>
+    {% endif %}
+  </div>
+  <div class="ai-box" style="max-width:none;position:sticky;bottom:1rem;margin-top:1.2rem">
+    <form method="post" action="{% url 'ai_search' %}" data-ai-form data-ai-live>{% csrf_token %}
+      <span class="spark" aria-hidden="true">✨</span>
+      <label for="ai-q2" class="sr-only">Your message</label>
+      <textarea id="ai-q2" name="q" rows="2" maxlength="500" required placeholder="Tell us when you're available and how you'd like to help..."></textarea>
+      <button class="btn lg">Send</button>
+    </form>
+  </div>
+  {% if not result %}<div class="ai-examples" style="margin-top:.4rem">{% for e in examples %}<button type="button" class="chip" data-ai-prompt="{{ e }}">{{ e }}</button>{% endfor %}</div>{% endif %}
+  <p class="tiny" style="margin-top:1rem">The AI only interprets your words; every result comes from our live listings. <button type="button" class="linklike tiny" data-ai-new>Start a new search</button></p>
+</div>
+{% endblock %}

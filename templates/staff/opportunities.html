@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}<div class="wrap section" style="padding-top:1.5rem">
+  <h1>Opportunities</h1>{% include "staff/_nav.html" %}
+  <div class="row" style="margin-bottom:1rem"><a class="chip" href="?">All</a>{% for k, v in statuses %}<a class="chip" href="?status={{ k }}">{{ v }}</a>{% endfor %}</div>
+  <div class="card table-wrap"><table class="table"><thead><tr><th>Title</th><th>Organisation</th><th>Starts</th><th>Status</th><th>Reports</th></tr></thead><tbody>
+  {% for o in opps %}<tr><td><a href="{{ o.get_absolute_url }}">{{ o.title }}</a></td><td>{{ o.organisation.name }}</td><td>{{ o.start_datetime|date:"j M Y" }}</td><td>{{ o.get_status_display }}</td><td>{{ o.n_reports }}</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}<div class="wrap section" style="padding-top:1.5rem">
+  <h1>Audit log</h1>{% include "staff/_nav.html" %}
+  <div class="card table-wrap"><table class="table"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>
+  {% for l in logs %}<tr><td class="tiny">{{ l.created_at|date:"j M Y H:i:s" }}</td><td class="tiny">{{ l.actor.email|default:"system" }}</td><td>{{ l.action }}</td><td class="tiny"><a href="?entity={{ l.entity_type }}">{{ l.entity_type }}</a> #{{ l.entity_id }}</td><td class="tiny">{{ l.metadata }}</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}

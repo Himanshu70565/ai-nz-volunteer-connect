@@ -1,0 +1,24 @@
+{% load ui %}
+<article class="opp-card">
+  <div class="cover cat-{{ o.category.slug }}" {% if o.image %}style="background-image:url('{{ o.image.url }}')"{% endif %} aria-hidden="true">
+    {% if not o.image %}{{ o.category.icon }}{% endif %}
+    <span class="badge" style="background:rgba(255,255,255,.9)">{{ o.category.name }}</span>
+    {% with n=o.available_positions %}<span class="badge places {% if n == 0 %}coral{% elif n <= 3 %}sun{% else %}green{% endif %}">{% places_label n %}</span>{% endwith %}
+  </div>
+  <div class="body">
+    <div class="org"><span class="logo-dot">{% if o.organisation.logo %}<img src="{{ o.organisation.logo.url }}" alt="">{% else %}{{ o.organisation.initials }}{% endif %}</span>{{ o.organisation.name }}</div>
+    <h3><a href="{{ o.get_absolute_url }}">{{ o.title }}</a></h3>
+    <div class="meta">
+      <span>📍 {{ o.suburb|default:o.city }}{% if o.suburb %}, {{ o.city }}{% endif %}{% if o.distance_km is not None %} · {{ o.distance_km|floatformat:1 }} km{% endif %}</span>
+      {% with s=o.matching_shifts.0 %}{% if s %}<span>🗓 {{ s|nice_range }}</span>{% endif %}{% endwith %}
+      {% if o.matching_shifts|length > 1 %}<span>+{{ o.matching_shifts|length|add:"-1" }} more date{{ o.matching_shifts|length|add:"-1"|pluralize }}</span>{% endif %}
+    </div>
+    <p class="muted" style="font-size:.92rem;margin:0">{{ o.summary }}</p>
+    {% if o.reasons %}<ul class="reasons" aria-label="Why this matches">{% for r in o.reasons|slice:":4" %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+    <div class="row" style="margin-top:auto;padding-top:.4rem;font-size:.82rem">
+      {% if o.experience_level == "none" %}<span class="badge green">No experience needed</span>{% endif %}
+      {% if o.training_provided %}<span class="badge">Training provided</span>{% endif %}
+      {% if o.is_outdoor %}<span class="badge">Outdoors</span>{% endif %}
+    </div>
+  </div>
+</article>

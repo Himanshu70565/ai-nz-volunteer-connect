@@ -1,0 +1,14 @@
+{% for field in form.visible_fields %}
+  {% if field.field.widget.input_type == "checkbox" and not field.field.choices %}
+    <div class="field"><label class="check">{{ field }} <span>{{ field.label }}{% if field.help_text %}<span class="tiny" style="display:block">{{ field.help_text }}</span>{% endif %}</span></label>{{ field.errors }}</div>
+  {% else %}
+    <div class="field">
+      <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="tiny">(optional)</span>{% endif %}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="help" id="{{ field.auto_id }}_help">{{ field.help_text }}</div>{% endif %}
+      {{ field.errors }}
+    </div>
+  {% endif %}
+{% endfor %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% if form.non_field_errors %}<div class="field">{{ form.non_field_errors }}</div>{% endif %}

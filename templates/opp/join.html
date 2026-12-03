@@ -1,0 +1,55 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Join {{ opp.title }} · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap flow" style="padding-top:1.5rem">
+  <a class="tiny" href="{{ opp.get_absolute_url }}">← Back to the opportunity</a>
+  <div class="eyebrow" style="margin-top:1rem">Almost there</div>
+  <h1>Thank you for stepping up!</h1>
+  <p class="muted">Just check the details below and confirm your place. It takes less than a minute.</p>
+  <form method="post" class="card" novalidate>{% csrf_token %}
+    <div class="flow-step"><span class="n">1</span><div>
+      <h2 style="font-size:1.25rem">{{ opp.title }}</h2>
+      <p class="muted" style="margin:0">{{ opp.organisation.name }} · {{ opp.summary }}</p>
+    </div></div>
+    <div class="flow-step"><span class="n">2</span><div>
+      <fieldset><legend>{{ form.shift.label }}</legend>
+        <ul class="radio-cards">{% for r in form.shift %}<li><label for="{{ r.id_for_label }}">{{ r.tag }} {{ r.choice_label }}</label></li>{% endfor %}</ul>
+        {{ form.shift.errors }}
+      </fieldset>
+      <dl class="kv">
+        <dt>Where</dt><dd>{{ opp.address }}{% if opp.suburb %}, {{ opp.suburb }}{% endif %}, {{ opp.city }}</dd>
+        <dt>Organiser</dt><dd>{{ opp.contact_name }} · {{ opp.contact_email }}</dd>
+      </dl>
+      <h3 style="margin-top:1rem">What you'll do</h3>
+      <ul class="ticks">{% for r in opp.responsibility_list %}<li>{{ r }}</li>{% endfor %}</ul>
+    </div></div>
+    <div class="flow-step"><span class="n">3</span><div>
+      <h2 style="font-size:1.15rem">A little about you</h2>
+      <p class="tiny">We'll share your name, email{% if profile.skills %} and skills{% endif %} with {{ opp.organisation.name }} so they can plan. Your phone and emergency contact are only shared if you tick the boxes.</p>
+      <div class="field"><label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>{{ form.note }}</div>
+      <div class="field"><label class="check">{{ form.share_phone }} <span>{{ form.share_phone.label }}{% if not profile.phone %} <span class="tiny">(add a phone number to <a href="{% url 'profile' %}">your profile</a> first)</span>{% endif %}</span></label></div>
+      {% if form.share_emergency_contact %}
+        <div class="field"><label class="check">{{ form.share_emergency_contact }} <span>{{ form.share_emergency_contact.label }}</span></label>{{ form.share_emergency_contact.errors }}
+        {% if not has_emergency %}<p class="tiny" style="color:var(--danger)">This role needs an emergency contact. <a href="{% url 'profile' %}">Add one to your profile</a>.</p>{% endif %}</div>
+      {% endif %}
+    </div></div>
+    <div class="flow-step"><span class="n">4</span><div>
+      <h2 style="font-size:1.15rem">Before you commit</h2>
+      <ul class="ticks">
+        {% for f in opp.safeguarding_flags %}<li>{{ f }}</li>{% endfor %}
+        {% if opp.own_transport_required %}<li>You'll need your own transport</li>{% endif %}
+        {% if opp.what_to_bring %}<li>Bring: {{ opp.what_to_bring }}</li>{% endif %}
+        {% if opp.physical_requirements %}<li>{{ opp.physical_requirements }}</li>{% endif %}
+        <li>If your plans change, please cancel at least {{ opp.cancellation_notice_hours }} hours before so someone else can take your place</li>
+        {% if opp.requires_approval %}<li>{{ opp.organisation.name }} confirms each volunteer. We'll email you as soon as they do</li>{% endif %}
+      </ul>
+    </div></div>
+    <div class="flow-step"><span class="n">5</span><div>
+      <div class="field"><label class="check">{{ form.conditions }} <span>{{ form.conditions.label }}</span></label>{{ form.conditions.errors }}</div>
+      <div class="field"><label class="check">{{ form.commit }} <span>{{ form.commit.label }}</span></label>{{ form.commit.errors }}</div>
+      <button class="btn sun lg block">{% if opp.requires_approval %}Send my offer to help{% else %}Confirm my place{% endif %}</button>
+      <p class="tiny center" style="margin:.6rem 0 0">Your place is only confirmed once you see the thank-you page.</p>
+    </div></div>
+  </form>
+</div>
+{% endblock %}

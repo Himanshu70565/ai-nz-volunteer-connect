@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ opp.title }} · Manage · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap section" style="padding-top:1.5rem">
+  <a class="tiny" href="{% url 'org_dashboard' %}">← Dashboard</a>
+  <div class="spread" style="margin-top:.5rem">
+    <div><span class="badge {% if opp.status == 'published' %}green{% elif opp.status == 'fully_booked' %}sun{% elif opp.status == 'cancelled' %}coral{% endif %}">{{ opp.get_status_display }}</span>
+      <h1 style="margin-top:.4rem">{{ opp.title }}</h1>
+      <p class="muted" style="margin:0">{{ opp.city }}{% if opp.start_datetime %} · {{ opp.start_datetime|date:"D j M Y" }}{% endif %} · <a href="{{ opp.get_absolute_url }}">View public page</a></p></div>
+    <div class="row">
+      {% if opp.status == "draft" %}
+        <form method="post" action="{% url 'org_opportunity_action' opp.pk %}">{% csrf_token %}<button class="btn sun" name="action" value="publish" {% if not can_publish %}disabled title="{{ publish_blocker }}"{% endif %}>Publish</button></form>
+      {% elif opp.status == "published" or opp.status == "fully_booked" %}
+        <form method="post" action="{% url 'org_opportunity_action' opp.pk %}">{% csrf_token %}<button class="btn light" name="action" value="unpublish">Unpublish</button></form>
+      {% endif %}
+      {% if opp.status != "cancelled" and opp.status != "completed" and opp.status != "expired" %}<a class="btn light" href="{% url 'org_opportunity_edit' opp.pk %}">Edit</a>{% endif %}
+      <a class="btn ghost" href="{% url 'org_opportunity_new' %}?from={{ opp.pk }}">Duplicate</a>
+    </div>
+  </div>
+  {% if opp.status == "draft" and not can_publish %}<ul class="messages"><li class="warning">{{ publish_blocker }}</li></ul>{% endif %}
+
+  <div class="stats" style="margin:1.2rem 0">
+    <div class="stat"><div class="n">{{ opp.required_volunteers }}</div><div class="l">Volunteers needed</div></div>
+    <div class="stat"><div class="n">{{ opp.confirmed_volunteers }}</div><div class="l">Confirmed</div></div>
+    <div class="stat"><div class="n">{{ opp.available_positions }}</div><div class="l">Places remaining</div></div>
+  </div>
+
+  <section class="card" style="margin-bottom:1rem"><h2 style="font-size:1.2rem">Shifts</h2>
+    <div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>Confirmed</th><th>Available</th><th>Status</th></tr></thead><tbody>
+    {% for s in opp.shifts.all %}<tr><td>{{ s|nice_range }}</td><td>{{ s.confirmed_count }} / {{ s.required_volunteers }}</td><td>{{ s.available }}</td><td>{{ s.get_status_display }}</td></tr>{% endfor %}</tbody></table></div></section>
+
+  <section class="card">
+    <div class="spread"><h2 style="margin:0">Volunteers</h2>
+      <div class="row"><a class="chip {% if status == 'active' %}on{% endif %}" href="?status=active">Current</a><a class="chip {% if status == 'all' %}on{% endif %}" href="?status=all">Everyone incl. cancelled</a>
+        <a class="btn light sm" href="{% url 'org_volunteers_csv' opp.pk %}">Download CSV</a></div></div>
+    {% if regs %}<div class="table-wrap" style="margin-top:.8rem"><table class="table"><thead><tr><th>Volunteer</th><th>Contact</th><th>Skills</th><th>Shift</th><th>Registered</th><th>Status</th><th></th></tr></thead><tbody>
+      {% for r in regs %}{% with p=r.volunteer.volunteer_profile %}<tr>
+        <td><strong>{{ r.volunteer.display_name }}</strong>{% if r.note_to_organisation %}<div class="tiny">“{{ r.note_to_organisation }}”</div>{% endif %}</td>
+        <td><a href="mailto:{{ r.volunteer.email }}">{{ r.volunteer.email }}</a>{% if r.share_phone and p.phone %}<div class="tiny">{{ p.phone }}</div>{% endif %}
+          {% if r.share_emergency_contact and p.emergency_contact_name %}<div class="tiny">Emergency: {{ p.emergency_contact_name }} {{ p.emergency_contact_phone }}</div>{% endif %}</td>
+        <td class="tiny">{{ p.skills|join:", "|default:"–" }}</td>
+        <td class="tiny">{{ r.shift|nice_range }}</td>
+        <td class="tiny">{{ r.created_at|date:"j M, g:i a" }}</td>
+        <td><span class="badge {% if r.status == 'confirmed' or r.status == 'attended' %}green{% elif r.status == 'pending' %}sun{% elif r.status == 'cancelled' or r.status == 'no_show' %}coral{% endif %}">{{ r.get_status_display }}</span>{% if r.cancelled_at %}<div class="tiny">{{ r.cancelled_at|date:"j M" }}{% if r.cancellation_reason %}: {{ r.cancellation_reason }}{% endif %}</div>{% endif %}</td>
+        <td><form method="post" action="{% url 'org_registration_action' r.pk %}" class="row" style="gap:.3rem;flex-wrap:nowrap">{% csrf_token %}
+          {% if r.status == "pending" %}<button class="btn sm" name="action" value="approve">Confirm</button><button class="btn ghost sm" name="action" value="reject">Decline</button>
+          {% elif r.status == "confirmed" and r.shift.end_datetime < now %}<button class="btn sm" name="action" value="attended">Attended</button><button class="btn ghost sm" name="action" value="no_show">No-show</button>
+          {% elif r.status == "attended" %}<button class="btn ghost sm" name="action" value="no_show">Mark no-show</button>
+          {% elif r.status == "no_show" %}<button class="btn ghost sm" name="action" value="attended">Mark attended</button>
+          {% elif r.status == "confirmed" %}<button class="btn ghost sm" name="action" value="remove" data-confirm="Remove {{ r.volunteer.display_name }}? Their place will reopen and they'll be told.">Remove</button>{% endif %}
+        </form></td>
+      </tr>{% endwith %}{% endfor %}</tbody></table></div>
+    {% else %}<p class="muted" style="margin-top:.8rem">No volunteers yet. Once you publish, sign-ups will appear here and you'll get an email for each one.</p>{% endif %}
+  </section>
+
+  {% if opp.status == "published" or opp.status == "fully_booked" or opp.status == "expired" %}
+  <div class="grid-2" style="margin-top:1rem">
+    <form method="post" action="{% url 'org_opportunity_action' opp.pk %}" class="card flat">{% csrf_token %}<h2 style="font-size:1.1rem">Event finished?</h2><p class="tiny">Marks everyone confirmed on past shifts as attended, which counts toward their impact. You can adjust anyone afterwards.</p><button class="btn light" name="action" value="complete">Mark as completed</button></form>
+    {% if opp.status != "expired" %}<form method="post" action="{% url 'org_opportunity_action' opp.pk %}" class="card flat">{% csrf_token %}<h2 style="font-size:1.1rem">Need to cancel?</h2>
+      <div class="field"><label for="cr">Reason (shared with volunteers)</label><input id="cr" name="reason" maxlength="300" placeholder="e.g. Weather warning"></div>
+      <button class="btn danger" name="action" value="cancel" data-confirm="Cancel this opportunity? Every volunteer will be notified and it will be hidden from search.">Cancel opportunity</button></form>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

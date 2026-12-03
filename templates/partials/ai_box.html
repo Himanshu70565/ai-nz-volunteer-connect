@@ -1,0 +1,9 @@
+<div class="ai-box" role="search">
+  <form method="post" action="{% url 'ai_search' %}" data-ai-form>
+    {% csrf_token %}
+    <span class="spark" aria-hidden="true">✨</span>
+    <label for="ai-q" class="sr-only">Describe when you're free and how you'd like to help</label>
+    <textarea id="ai-q" name="q" rows="2" maxlength="500" required placeholder="Tell us when you're available and how you'd like to help..."></textarea>
+    <button class="btn lg">Search</button>
+  </form>
+</div>

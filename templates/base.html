@@ -1,0 +1,78 @@
+{% load static %}<!doctype html>
+<html lang="en-NZ">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ brand.name }} · {{ brand.tagline }}{% endblock %}</title>
+  <meta name="description" content="Discover meaningful volunteering opportunities across Aotearoa New Zealand. {{ brand.tagline }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2228%22 fill=%22%231f5b45%22/><text x=%2250%22 y=%2268%22 font-size=%2258%22 text-anchor=%22middle%22>🌿</text></svg>">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ asset_v }}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="{% url 'home' %}"><span class="mark" aria-hidden="true">🌿</span><span>{{ brand.short }}<small>Aotearoa New Zealand</small></span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="{% url 'opportunity_list' %}" {% if request.resolver_match.url_name == 'opportunity_list' %}aria-current="page"{% endif %}>Find opportunities</a>
+      <a href="{% url 'ai_search' %}" {% if request.resolver_match.url_name == 'ai_search' %}aria-current="page"{% endif %}>✨ Ask</a>
+      {% if user.is_authenticated %}
+        {% if user.is_org %}<a href="{% url 'org_dashboard' %}">Our dashboard</a>
+        {% elif user.is_platform_admin %}<a href="{% url 'staff_home' %}">Admin</a>
+        {% else %}<a href="{% url 'volunteer_dashboard' %}">My volunteering</a>{% endif %}
+        <a class="bell" href="{% url 'notifications' %}" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}">🔔{% if unread_count %}<span class="dot">{{ unread_count }}</span>{% endif %}</a>
+        <a href="{% url 'profile' %}" aria-label="Your profile">👤</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn ghost sm">Sign out</button></form>
+      {% else %}
+        <a href="{% url 'signup_org' %}">For organisations</a>
+        <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Sign in</a>
+        <a class="btn sm" style="color:#fff" href="{% url 'signup' %}?next={{ request.get_full_path|urlencode }}">Join as a volunteer</a>
+      {% endif %}
+    </nav>
+    <button class="btn light sm menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav" data-menu>Menu</button>
+  </div>
+  <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile">
+    <a href="{% url 'opportunity_list' %}">Find opportunities</a>
+    <a href="{% url 'ai_search' %}">✨ Ask our AI helper</a>
+    {% if user.is_authenticated %}
+      {% if user.is_org %}<a href="{% url 'org_dashboard' %}">Our dashboard</a>{% elif user.is_platform_admin %}<a href="{% url 'staff_home' %}">Admin</a>{% else %}<a href="{% url 'volunteer_dashboard' %}">My volunteering</a>{% endif %}
+      <a href="{% url 'notifications' %}">Notifications{% if unread_count %} ({{ unread_count }}){% endif %}</a>
+      <a href="{% url 'profile' %}">Profile</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn light block">Sign out</button></form>
+    {% else %}
+      <a href="{% url 'signup' %}">Join as a volunteer</a>
+      <a href="{% url 'signup_org' %}">Register an organisation</a>
+      <a href="{% url 'login' %}">Sign in</a>
+    {% endif %}
+  </nav>
+</header>
+
+{% if user.is_authenticated and not user.email_verified %}
+<div class="banner verify"><div class="wrap row">
+  <span>📬 Please confirm your email ({{ user.email }}) so you can {% if user.is_org %}publish opportunities{% else %}sign up for opportunities{% endif %}.</span>
+  <form method="post" action="{% url 'resend_verification' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn sm light">Resend link</button></form>
+</div></div>
+{% if debug and request.session.dev_verify_link %}
+<div class="banner dev"><div class="wrap"><strong>Development only:</strong> no email provider is configured, so the email wasn't sent. <a href="{{ request.session.dev_verify_link }}">Open the confirmation link</a>.</div></div>
+{% endif %}
+{% endif %}
+
+<main id="main" tabindex="-1">
+  {% if messages %}<div class="wrap"><ul class="messages" role="status">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul></div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="cols">
+      <div><div class="brand" style="color:#fff"><span class="mark">🌿</span>{{ brand.name }}</div><p style="margin-top:.8rem">{{ brand.tagline }}<br>Every contribution matters.</p></div>
+      <div><h3>Volunteers</h3><ul><li><a href="{% url 'opportunity_list' %}">Browse opportunities</a></li><li><a href="{% url 'ai_search' %}">Ask our AI helper</a></li><li><a href="{% url 'signup' %}">Create an account</a></li></ul></div>
+      <div><h3>Organisations</h3><ul><li><a href="{% url 'signup_org' %}">Register your organisation</a></li><li><a href="{% url 'login' %}">Organisation sign in</a></li></ul></div>
+      <div><h3>About</h3><ul><li><a href="{% url 'privacy' %}">Privacy notice</a></li><li><a href="mailto:{{ brand.support_email }}">{{ brand.support_email }}</a></li><li>Times shown in NZ time</li></ul></div>
+    </div>
+    <p class="tiny" style="margin-top:2rem;color:#9fb0a6">Ngā mihi nui to everyone who gives their time. Made in Aotearoa.</p>
+  </div>
+</footer>
+<script src="{% static 'js/app.js' %}?v={{ asset_v }}" defer></script>
+</body>
+</html>

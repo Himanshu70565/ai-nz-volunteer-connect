@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ org.name }} · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap section" style="padding-top:1.5rem">
+  <div class="row"><span class="logo-dot" style="width:64px;height:64px;font-size:1.2rem;border-radius:18px">{% if org.logo %}<img src="{{ org.logo.url }}" alt="">{% else %}{{ org.initials }}{% endif %}</span>
+    <div><h1 style="margin:0">{{ org.name }}</h1><p class="muted" style="margin:0">{{ org.get_organisation_type_display }} · {{ org.city }} <span class="badge green">✔ Verified</span></p></div></div>
+  <p style="max-width:720px;margin-top:1rem">{{ org.description|linebreaksbr }}</p>
+  {% if org.website %}<p><a href="{{ org.website }}" target="_blank" rel="noopener">{{ org.website }} ↗</a></p>{% endif %}
+  <h2 style="margin-top:1.5rem">Ways to help {{ org.name }}</h2>
+  {% if opps %}<div class="cards">{% for o in opps %}{% include "partials/opp_card.html" %}{% endfor %}</div>{% else %}<p class="muted">No open opportunities right now. Check back soon!</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}<div class="wrap section" style="padding-top:1.5rem">
+  <h1>Reported listings</h1>{% include "staff/_nav.html" %}
+  {% for r in reports %}<section class="card" style="margin-bottom:.8rem"><div class="spread"><div><strong><a href="{{ r.opportunity.get_absolute_url }}">{{ r.opportunity.title }}</a></strong> <span class="tiny">· {{ r.opportunity.organisation.name }}</span>
+    <p style="margin:.3rem 0">{{ r.get_reason_display }}{% if r.details %}: “{{ r.details }}”{% endif %}</p><p class="tiny" style="margin:0">{{ r.created_at|date:"j M Y H:i" }} · {{ r.reporter.email|default:"anonymous visitor" }}</p></div>
+    <span class="badge {% if r.status == 'open' %}sun{% else %}green{% endif %}">{{ r.status|title }}</span></div>
+    {% if r.status == "open" %}<form method="post" class="row" style="margin-top:.6rem">{% csrf_token %}<input type="hidden" name="report" value="{{ r.pk }}"><input name="note" placeholder="Note" style="flex:1;min-width:200px">
+      <button class="btn sm" name="action" value="resolve">Resolved</button><button class="btn danger sm" name="action" value="unpublish">Unpublish listing</button><button class="btn ghost sm" name="action" value="dismiss">Dismiss</button></form>
+    {% elif r.resolution_note %}<p class="tiny">{{ r.resolution_note }}</p>{% endif %}</section>{% empty %}<p class="muted">No reports. 🎉</p>{% endfor %}
+</div>{% endblock %}

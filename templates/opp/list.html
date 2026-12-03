@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Find volunteering opportunities · {{ brand.name }}{% endblock %}
+{% block content %}
+<div class="wrap" style="padding-top:1.5rem">
+  <div class="spread" style="margin-bottom:1rem">
+    <div><h1>Find your way to make a difference</h1><p class="muted" style="margin:0">{{ total }} opportunit{{ total|pluralize:"y,ies" }}{% if params.place %} {% if params.radius_km %}within {{ params.radius_km|floatformat:0 }} km of{% else %}near{% endif %} {{ params.place }}{% endif %}</p></div>
+    <a class="btn light" href="{% url 'ai_search' %}">✨ Describe it instead</a>
+  </div>
+  {% if location_not_found %}<ul class="messages"><li class="warning">We couldn't find “{{ location_not_found }}” in Aotearoa. Try a nearby town or city.</li></ul>{% endif %}
+  <div class="list-layout">
+    <form class="filters card flat" method="get" aria-label="Filter opportunities">
+      {% with f=form %}
+      <div class="field"><label for="{{ f.q.id_for_label }}">{{ f.q.label }}</label>{{ f.q }}</div>
+      <div class="field"><label for="{{ f.place.id_for_label }}">{{ f.place.label }}</label>{{ f.place }}
+        <button type="button" class="linklike tiny" style="margin-top:.4rem" data-loc-open>📍 Use my location</button></div>
+      {{ f.lat }}{{ f.lng }}{{ f.organisation }}
+      <div class="field"><label for="{{ f.distance.id_for_label }}">{{ f.distance.label }}</label>{{ f.distance }}</div>
+      <div class="grid-2"><div class="field"><label for="{{ f.date_from.id_for_label }}">From</label>{{ f.date_from }}</div><div class="field"><label for="{{ f.date_to.id_for_label }}">To</label>{{ f.date_to }}</div></div>
+      <div class="field"><label for="{{ f.time.id_for_label }}">{{ f.time.label }}</label>{{ f.time }}</div>
+      <details class="field" {% if f.category.value %}open{% endif %}><summary>Category</summary><div class="checks" style="margin-top:.5rem">{% for c in f.category %}<label class="check">{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div></details>
+      <div class="field"><label for="{{ f.skills.id_for_label }}">{{ f.skills.label }}</label>{{ f.skills }}</div>
+      <div class="field"><label class="check">{{ f.no_experience }} {{ f.no_experience.label }}</label></div>
+      <div class="field"><label class="check">{{ f.show_full }} {{ f.show_full.label }}</label></div>
+      <div class="field"><label for="{{ f.sort.id_for_label }}">{{ f.sort.label }}</label>{{ f.sort }}</div>
+      {% endwith %}
+      <button class="btn block">Show opportunities</button>
+      <p class="center" style="margin:.6rem 0 0"><a class="tiny" href="{% url 'opportunity_list' %}">Clear filters</a></p>
+    </form>
+    <div>
+      <div style="margin-bottom:1rem">{% include "partials/location_bar.html" with location=request.session.location %}</div>
+      {% if page.object_list %}
+        <div class="cards">{% for o in page %}{% include "partials/opp_card.html" %}{% endfor %}</div>
+        {% if page.has_other_pages %}<nav class="pager" aria-label="Pages">
+          {% if page.has_previous %}<a class="btn light sm" href="?{{ query }}&page={{ page.previous_page_number }}">← Previous</a>{% endif %}
+          <span class="tiny" style="align-self:center">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+          {% if page.has_next %}<a class="btn light sm" href="?{{ query }}&page={{ page.next_page_number }}">Next →</a>{% endif %}
+        </nav>{% endif %}
+      {% else %}
+        <div class="empty"><div class="big">🌱</div><h2>We couldn't find a match just yet</h2>
+          <p class="muted">Let's try another time or location: widen the distance, clear a date, or include fully booked roles.</p>
+          <a class="btn light" href="{% url 'opportunity_list' %}">See all opportunities</a></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

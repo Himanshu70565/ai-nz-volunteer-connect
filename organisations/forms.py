@@ -1,0 +1,160 @@
+from datetime import datetime, timedelta
+
+from django import forms
+from django.forms import BaseInlineFormSet, inlineformset_factory
+from django.utils import timezone
+
+from accounts.forms import ListField
+from core.geo import geocode, in_nz
+from opportunities.models import Category, Opportunity, Shift
+
+from .models import Organisation
+
+
+def _check_image(img):
+    if img and getattr(img, "size", 0) > 4 * 1024 * 1024:
+        raise forms.ValidationError("Please use an image under 4 MB.")
+    return img
+
+
+class OrganisationForm(forms.ModelForm):
+    class Meta:
+        model = Organisation
+        fields = ["name", "organisation_type", "registration_number", "description", "website", "logo", "address", "city",
+                  "region", "contact_person", "contact_email", "contact_phone"]
+        widgets = {"description": forms.Textarea(attrs={"rows": 5})}
+        help_texts = {"description": "Who you are and the difference you make. Volunteers read this!",
+                      "contact_email": "Volunteer sign-up notifications go here"}
+
+    def clean_logo(self):
+        return _check_image(self.cleaned_data.get("logo"))
+
+    def save(self, commit=True):
+        org = super().save(commit=False)
+        loc = geocode(", ".join(p for p in [org.address, org.city] if p)) or geocode(org.city)
+        if loc:
+            org.latitude, org.longitude = loc["lat"], loc["lng"]
+            org.region = org.region or loc.get("region", "")
+        if commit:
+            org.save()
+        return org
+
+
+class OpportunityForm(forms.ModelForm):
+    required_skills = ListField(required=False, help_text="Comma separated. Leave blank if anyone can help.")
+
+    class Meta:
+        model = Opportunity
+        fields = [
+            "title", "summary", "description", "category", "responsibilities", "required_skills", "experience_level", "kind",
+            "address", "suburb", "city", "region", "latitude", "longitude", "is_outdoor",
+            "registration_deadline", "requires_approval", "cancellation_notice_hours",
+            "min_age", "physical_requirements", "training_provided", "own_transport_required", "expenses_reimbursed",
+            "police_vetting_required", "references_required", "works_with_children_or_vulnerable", "emergency_contact_required",
+            "contact_name", "contact_email", "contact_phone", "image", "accessibility_info", "what_to_bring", "special_instructions",
+        ]
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 5}),
+            "responsibilities": forms.Textarea(attrs={"rows": 4, "placeholder": "Welcome other volunteers\nHand out gloves and bags\nSort what we collect"}),
+            "special_instructions": forms.Textarea(attrs={"rows": 3}),
+            "registration_deadline": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+            "latitude": forms.NumberInput(attrs={"step": "any"}), "longitude": forms.NumberInput(attrs={"step": "any"}),
+        }
+        labels = {"is_outdoor": "This is mostly outdoors", "kind": "Type", "latitude": "Latitude (optional)", "longitude": "Longitude (optional)"}
+        help_texts = {"address": "Street address or meeting point. Shown to the public.",
+                      "latitude": "We'll work this out from the address if you leave it blank.",
+                      "police_vetting_required": "You arrange vetting; the platform does not check it."}
+
+    def __init__(self, *args, organisation=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].queryset = Category.objects.filter(active=True)
+        self.fields["registration_deadline"].input_formats = ["%Y-%m-%dT%H:%M"]
+        if organisation and not self.instance.pk:
+            self.initial.setdefault("contact_name", organisation.contact_person)
+            self.initial.setdefault("contact_email", organisation.contact_email)
+            self.initial.setdefault("contact_phone", organisation.contact_phone)
+            self.initial.setdefault("city", organisation.city)
+
+    def clean_image(self):
+        return _check_image(self.cleaned_data.get("image"))
+
+    def clean(self):
+        d = super().clean()
+        lat, lng = d.get("latitude"), d.get("longitude")
+        if (lat is None) != (lng is None):
+            raise forms.ValidationError("Please give both latitude and longitude, or leave both blank.")
+        if lat is not None and not in_nz(lat, lng):
+            self.add_error("latitude", "Those coordinates aren't in Aotearoa New Zealand.")
+        if lat is None and d.get("city"):
+            loc = geocode(", ".join(p for p in [d.get("address"), d.get("suburb"), d.get("city")] if p)) or geocode(
+                ", ".join(p for p in [d.get("suburb"), d.get("city")] if p))
+            if loc:
+                d["latitude"], d["longitude"] = loc["lat"], loc["lng"]
+                d["region"] = d.get("region") or loc.get("region", "")
+        return d
+
+
+class ShiftForm(forms.ModelForm):
+    date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+    start = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time"}), label="Start")
+    end = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time"}), label="End")
+
+    class Meta:
+        model = Shift
+        fields = ["required_volunteers"]
+        labels = {"required_volunteers": "Volunteers needed"}
+        widgets = {"required_volunteers": forms.NumberInput(attrs={"min": 1, "max": 500})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            s, e = timezone.localtime(self.instance.start_datetime), timezone.localtime(self.instance.end_datetime)
+            self.initial.update(date=s.date(), start=s.time(), end=e.time())
+            if self.instance.confirmed_count:
+                self.fields["required_volunteers"].help_text = f"{self.instance.confirmed_count} already confirmed"
+
+    def clean(self):
+        d = super().clean()
+        if self.cleaned_data.get("DELETE") or not all(d.get(k) for k in ("date", "start", "end")):
+            return d
+        tz = timezone.get_current_timezone()  # Pacific/Auckland
+        start = datetime.combine(d["date"], d["start"], tzinfo=tz)
+        end = datetime.combine(d["date"], d["end"], tzinfo=tz)
+        if end <= start:
+            end += timedelta(days=1)  # overnight shift
+            if end - start > timedelta(hours=16):
+                raise forms.ValidationError("The end time must be after the start time.")
+        if not self.instance.pk and start <= timezone.now():
+            raise forms.ValidationError("New shifts need to be in the future.")
+        req = d.get("required_volunteers") or 0
+        if self.instance.pk:
+            # Re-read: volunteers may have signed up since this page was loaded.
+            confirmed = Shift.objects.filter(pk=self.instance.pk).values_list("confirmed_count", flat=True).first() or 0
+            self.instance.confirmed_count = confirmed
+            if req < confirmed:
+                raise forms.ValidationError(f"{confirmed} volunteers are already confirmed, so you need at least {confirmed} places.")
+        d["start_datetime"], d["end_datetime"] = start, end
+        return d
+
+    def save(self, commit=True):
+        shift = super().save(commit=False)
+        shift.start_datetime, shift.end_datetime = self.cleaned_data["start_datetime"], self.cleaned_data["end_datetime"]
+        if shift.status != Shift.CANCELLED:
+            shift.status = Shift.FULL if shift.confirmed_count >= shift.required_volunteers else Shift.OPEN
+        if commit:
+            shift.save()
+        return shift
+
+
+class BaseShiftFormSet(BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        live = [f for f in self.forms if f.cleaned_data and not f.cleaned_data.get("DELETE")]
+        if not live:
+            raise forms.ValidationError("Add at least one date and time.")
+        for f in self.forms:
+            if f.cleaned_data.get("DELETE") and f.instance.pk and f.instance.confirmed_count:
+                raise forms.ValidationError("A shift with confirmed volunteers can't be deleted. Cancel the opportunity instead, so they're told.")
+
+
+ShiftFormSet = inlineformset_factory(Opportunity, Shift, form=ShiftForm, formset=BaseShiftFormSet, extra=1, can_delete=True, max_num=60)

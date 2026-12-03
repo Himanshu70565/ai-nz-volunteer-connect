@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Admin · {{ brand.name }}{% endblock %}
+{% block content %}<div class="wrap section" style="padding-top:1.5rem">
+  <h1>Platform admin</h1>{% include "staff/_nav.html" %}
+  <div class="stats">
+    <div class="stat"><div class="n">{{ stats.volunteers }}</div><div class="l">Volunteers</div></div>
+    <div class="stat"><div class="n">{{ stats.orgs }}</div><div class="l">Organisations</div></div>
+    <div class="stat"><div class="n">{{ stats.orgs_pending }}</div><div class="l">Awaiting verification</div></div>
+    <div class="stat"><div class="n">{{ stats.live }}</div><div class="l">Live opportunities</div></div>
+    <div class="stat"><div class="n">{{ stats.confirmed_upcoming }}</div><div class="l">Upcoming confirmed places</div></div>
+    <div class="stat"><div class="n">{{ stats.attended }}</div><div class="l">Attended registrations</div></div>
+    <div class="stat"><div class="n">{{ stats.reports_open }}</div><div class="l">Open reports</div></div>
+    <div class="stat"><div class="n">{{ stats.emails_failed }}</div><div class="l">Failed emails</div></div>
+  </div>
+  {% if stats.emails_dev %}<p class="tiny" style="margin-top:.8rem">{{ stats.emails_dev }} email(s) were logged but not sent because no email provider is configured (development mode).</p>{% endif %}
+  <div class="grid-2" style="margin-top:1.2rem;gap:1rem">
+    <section class="card"><h2 style="font-size:1.2rem">Waiting for verification</h2>{% for o in pending_orgs %}<p style="margin:.4rem 0">{{ o.name }} <span class="tiny">· {{ o.city }} · {{ o.created_at|timesince }} ago</span></p>{% empty %}<p class="muted">All caught up.</p>{% endfor %}<a href="{% url 'staff_orgs' %}?status=pending">Review →</a></section>
+    <section class="card"><h2 style="font-size:1.2rem">Recent activity</h2>{% for l in recent %}<p class="tiny" style="margin:.3rem 0">{{ l.created_at|date:"j M H:i" }} · {{ l.actor.email|default:"system" }} · {{ l.action }}</p>{% endfor %}</section>
+  </div>
+</div>{% endblock %}

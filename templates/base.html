@@ -17,9 +17,9 @@
       <a href="{% url 'opportunity_list' %}" {% if request.resolver_match.url_name == 'opportunity_list' %}aria-current="page"{% endif %}>Find opportunities</a>
       <a href="{% url 'ai_search' %}" {% if request.resolver_match.url_name == 'ai_search' %}aria-current="page"{% endif %}>✨ Ask</a>
       {% if user.is_authenticated %}
-        {% if user.is_org %}<a href="{% url 'org_dashboard' %}">Our dashboard</a>
-        {% elif user.is_platform_admin %}<a href="{% url 'staff_home' %}">Admin</a>
-        {% else %}<a href="{% url 'volunteer_dashboard' %}">My volunteering</a>{% endif %}
+        {# Organisations reach their dashboard from the logo (home redirects there), so no separate link. #}
+        {% if user.is_platform_admin %}<a href="{% url 'staff_home' %}">Admin</a>
+        {% elif not user.is_org %}<a href="{% url 'volunteer_dashboard' %}">My volunteering</a>{% endif %}
         <a class="bell" href="{% url 'notifications' %}" aria-label="Notifications{% if unread_count %}, {{ unread_count }} unread{% endif %}">🔔{% if unread_count %}<span class="dot">{{ unread_count }}</span>{% endif %}</a>
         <a href="{% url 'profile' %}" aria-label="Your profile">👤</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn ghost sm">Sign out</button></form>
@@ -35,7 +35,7 @@
     <a href="{% url 'opportunity_list' %}">Find opportunities</a>
     <a href="{% url 'ai_search' %}">✨ Ask our AI helper</a>
     {% if user.is_authenticated %}
-      {% if user.is_org %}<a href="{% url 'org_dashboard' %}">Our dashboard</a>{% elif user.is_platform_admin %}<a href="{% url 'staff_home' %}">Admin</a>{% else %}<a href="{% url 'volunteer_dashboard' %}">My volunteering</a>{% endif %}
+      {% if user.is_platform_admin %}<a href="{% url 'staff_home' %}">Admin</a>{% elif not user.is_org %}<a href="{% url 'volunteer_dashboard' %}">My volunteering</a>{% endif %}
       <a href="{% url 'notifications' %}">Notifications{% if unread_count %} ({{ unread_count }}){% endif %}</a>
       <a href="{% url 'profile' %}">Profile</a>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn light block">Sign out</button></form>
@@ -67,7 +67,8 @@
     <div class="cols">
       <div><div class="brand" style="color:#fff"><span class="mark">🌿</span>{{ brand.name }}</div><p style="margin-top:.8rem">{{ brand.tagline }}<br>Every contribution matters.</p></div>
       <div><h3>Volunteers</h3><ul><li><a href="{% url 'opportunity_list' %}">Browse opportunities</a></li><li><a href="{% url 'ai_search' %}">Ask our AI helper</a></li><li><a href="{% url 'signup' %}">Create an account</a></li></ul></div>
-      <div><h3>Organisations</h3><ul><li><a href="{% url 'signup_org' %}">Register your organisation</a></li><li><a href="{% url 'login' %}">Organisation sign in</a></li></ul></div>
+      <div><h3>Organisations</h3><ul>{% if user.is_org %}<li><a href="{% url 'org_opportunity_new' %}">Post an opportunity</a></li>
+        {% else %}<li><a href="{% url 'signup_org' %}">Register your organisation</a></li>{% if not user.is_authenticated %}<li><a href="{% url 'login' %}">Organisation sign in</a></li>{% endif %}{% endif %}</ul></div>
       <div><h3>About</h3><ul><li><a href="{% url 'privacy' %}">Privacy notice</a></li><li><a href="mailto:{{ brand.support_email }}">{{ brand.support_email }}</a></li><li>Times shown in NZ time</li></ul></div>
     </div>
     <p class="tiny" style="margin-top:2rem;color:#9fb0a6">Ngā mihi nui to everyone who gives their time. Made in Aotearoa.</p>

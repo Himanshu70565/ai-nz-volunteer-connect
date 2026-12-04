@@ -171,6 +171,18 @@ class OrganisationFlowTests(TestCase):
         self.org.refresh_from_db()
         self.assertEqual((self.org.name, self.org.city, self.org.region), ("Coast Care", "Petone", "Wellington"))
 
+    def test_home_page_sends_organisations_to_their_dashboard(self):
+        self.assertRedirects(self.client.get("/"), "/org/", fetch_redirect_response=False)
+        r = self.client.get("/opportunities/")
+        self.assertEqual(r.status_code, 200)  # can still see the public listings
+        self.assertNotContains(r, "Our dashboard")  # the logo is the way back, so no duplicate menu item
+        self.assertNotContains(r, "My volunteering")
+        self.client.logout()
+        r = self.client.get("/")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, "Become an organisation partner")
+        self.assertContains(r, "How it works")
+
     def test_unverified_org_cannot_publish(self):
         self.org.verification_status = "pending"
         self.org.save()

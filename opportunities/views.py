@@ -27,11 +27,6 @@ EXAMPLE_PROMPTS = [
     "Environmental volunteering near me",
     "I'm a software developer. How can I volunteer my skills?",
 ]
-SAMPLE_STORIES = [
-    ("Mere, Porirua", "I signed up for one beach clean-up on a whim. Three months later I'm coordinating them. Best Saturday mornings of my life."),
-    ("Raj, Hamilton", "As a new migrant, volunteering at the food bank helped me meet people and feel at home. Everyone was so welcoming."),
-    ("Sophie, Dunedin", "I only had two hours a week, and that was enough. The kids I tutor make every one of them worth it."),
-]
 
 
 def saved_location(request):
@@ -45,22 +40,22 @@ def _distance(opp, loc):
 
 
 def home(request):
+    if request.user.is_authenticated and request.user.is_org:
+        return redirect("org_dashboard")  # the home page is for volunteers; organisations work from their dashboard
     loc = saved_location(request)
-    upcoming = list(search(SearchParams(sort="soonest"))[:6])
+    # One list only: nearby if we know where they are, otherwise what's coming up soonest.
     nearby = []
     if loc:
         nearby = list(search(SearchParams(lat=loc["lat"], lng=loc["lng"], place=loc.get("name", ""), radius_km=30, sort="nearest"))[:6])
+    upcoming = [] if nearby else list(search(SearchParams(sort="soonest"))[:6])
     cats = Category.objects.filter(active=True).annotate(
         n=Count("opportunities", filter=Q(opportunities__in=Opportunity.objects.public().filter(status="published")))
     )
-    orgs = (Organisation.objects.filter(verification_status=Organisation.VERIFIED)
-            .annotate(open_roles=Count("opportunities", filter=Q(opportunities__in=Opportunity.objects.public().filter(status="published"))))
-            .filter(open_roles__gt=0).order_by("-open_roles")[:6])
     stats = Opportunity.objects.public().aggregate(n=Count("id", distinct=True))
     places_open = sum(o.available_positions for o in Opportunity.objects.public().prefetch_related("shifts"))
     return render(request, "opp/home.html", {
-        "upcoming": upcoming, "nearby": nearby, "location": loc, "categories": cats, "orgs": orgs,
-        "examples": EXAMPLE_PROMPTS, "stories": SAMPLE_STORIES, "open_count": stats["n"], "places_open": places_open,
+        "upcoming": upcoming, "nearby": nearby, "location": loc, "categories": cats,
+        "examples": EXAMPLE_PROMPTS, "open_count": stats["n"], "places_open": places_open,
         "cities": nz_places.CITIES,
     })
 

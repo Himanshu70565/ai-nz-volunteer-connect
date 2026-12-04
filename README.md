@@ -2,10 +2,7 @@
 
 **Give a little time. Make a real difference.**
 
-A website that connects volunteers with local organisations across Aotearoa New Zealand.
-Organisations post what they need, and volunteers find something that fits and sign up in a few taps.
-
-## What it does
+## Highlights
 
 **For volunteers**
 - Browse opportunities without an account, and filter by what, where and when.

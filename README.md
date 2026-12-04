@@ -32,7 +32,7 @@ pip install -r requirements.txt
 copy .env.example .env               # Windows   (Mac/Linux: cp .env.example .env)
 ```
 
-Open `.env` and fill in `DB_USER` and `DB_PASSWORD`. Then create the database and start the app:
+Open `.env` and fill in `DB_USER`, `DB_PASSWORD` and `DEMO_PASSWORD` (a password of your choice, at least 10 characters, for the demo accounts). Then create the database and start the app:
 
 ```bash
 createdb -U postgres volunteer_connect
@@ -45,7 +45,7 @@ Go to **http://localhost:8000**.
 
 ### Demo logins
 
-The `seed_demo` command creates fictional sample data. Every demo account uses the password `kiaora-demo-2026`.
+The `seed_demo` command creates fictional sample data. Every demo account uses the password you set as `DEMO_PASSWORD`.
 
 | Email | Account |
 |---|---|

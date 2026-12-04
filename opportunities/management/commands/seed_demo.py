@@ -3,16 +3,17 @@
     python manage.py seed_demo          # adds demo data (idempotent: skips if present)
     python manage.py seed_demo --reset  # wipes the demo accounts and recreates them
 
-Local development accounts (password for all: kiaora-demo-2026):
+Demo accounts (all use the password in the DEMO_PASSWORD environment variable):
     admin@volunteer.test      platform administrator
     volunteer@volunteer.test  volunteer (Wellington)
     org@volunteer.test        organisation: Wellington Coast Care Trust
 All organisations below are fictional sample data, verified by the seeding
 admin with a note saying so. They are not real groups.
 """
+import os
 from datetime import datetime, time, timedelta
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
@@ -22,7 +23,6 @@ from opportunities.models import Category, Opportunity, Shift
 from opportunities.services import refresh_dates
 from organisations.models import Organisation
 
-PASSWORD = "kiaora-demo-2026"
 
 ORGS = [
     ("org@volunteer.test", "Wellington Coast Care Trust", "charity", "Wellington", "Lyall Bay", "We look after Wellington's south coast: dunes, beaches and the little blue penguins who live there.", "Hana Ngata"),
@@ -92,6 +92,10 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **opts):
+        password = os.environ.get("DEMO_PASSWORD", "")
+        if len(password) < 10:
+            raise CommandError("Set DEMO_PASSWORD (at least 10 characters) in .env or your host's environment first. "
+                               "It becomes the password for every demo account.")
         demo_emails = ["admin@volunteer.test", "volunteer@volunteer.test", "newgroup@volunteer.test"] + [o[0] for o in ORGS]
         if opts["reset"]:
             User.objects.filter(email__in=demo_emails).delete()
@@ -99,8 +103,8 @@ class Command(BaseCommand):
             self.stdout.write("Demo data already present (use --reset to recreate).")
             return
         now = timezone.now()
-        admin = User.objects.create_superuser("admin@volunteer.test", PASSWORD, email_verified_at=now, first_name="Admin")
-        vol = User.objects.create_user("volunteer@volunteer.test", PASSWORD, role=User.VOLUNTEER, email_verified_at=now)
+        admin = User.objects.create_superuser("admin@volunteer.test", password, email_verified_at=now, first_name="Admin")
+        vol = User.objects.create_user("volunteer@volunteer.test", password, role=User.VOLUNTEER, email_verified_at=now)
         wlg = nz_places.lookup("Te Aro")
         VolunteerProfile.objects.create(user=vol, full_name="Aroha Williams", city="Wellington", suburb="Te Aro",
                                         latitude=wlg["lat"], longitude=wlg["lng"], phone="021 555 0199", skills=["First aid", "Cooking"],
@@ -108,7 +112,7 @@ class Command(BaseCommand):
                                         availability="Weekends and some weekday evenings")
         orgs = []
         for email, name, kind, city, suburb, desc, contact in ORGS:
-            owner = User.objects.create_user(email, PASSWORD, role=User.ORGANISATION, email_verified_at=now, first_name=contact.split()[0])
+            owner = User.objects.create_user(email, password, role=User.ORGANISATION, email_verified_at=now, first_name=contact.split()[0])
             place = nz_places.lookup(suburb) or nz_places.lookup(city)
             orgs.append(Organisation.objects.create(
                 owner=owner, name=name, organisation_type=kind, description=desc, city=city, region=place["region"],
@@ -134,7 +138,7 @@ class Command(BaseCommand):
                 Shift.objects.create(opportunity=opp, start_datetime=start, end_datetime=start + timedelta(hours=hours), required_volunteers=need)
             refresh_dates(opp)
         # One organisation awaiting verification, to demo the admin workflow.
-        pending_owner = User.objects.create_user("newgroup@volunteer.test", PASSWORD, role=User.ORGANISATION, email_verified_at=now)
+        pending_owner = User.objects.create_user("newgroup@volunteer.test", password, role=User.ORGANISATION, email_verified_at=now)
         Organisation.objects.create(owner=pending_owner, name="Porirua Community Garden", organisation_type="community",
                                     description="A shared garden growing kai for local families.", city="Porirua", region="Wellington",
                                     latitude=-41.1339, longitude=174.84, contact_person="Lisi Fale", contact_email="newgroup@volunteer.test")

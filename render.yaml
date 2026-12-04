@@ -5,14 +5,14 @@ databases:
     plan: free
     databaseName: volunteer_connect
     user: volunteer_connect
-    region: singapore
+    region: oregon
 
 services:
   - type: web
     name: volunteer-connect
     runtime: python
     plan: free
-    region: singapore          # closest Render region to New Zealand
+    region: oregon             
     buildCommand: bash build.sh
     startCommand: gunicorn config.wsgi:application --workers 2 --timeout 60
     healthCheckPath: /

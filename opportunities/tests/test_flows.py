@@ -29,6 +29,14 @@ class PublicBrowsingTests(TestCase):
         self.assertEqual(self.client.get("/").status_code, 200)
         self.assertContains(self.client.get(self.opp.get_absolute_url()), "Volunteer for this opportunity")
 
+    def test_detail_page_is_simple_with_one_signup_button(self):
+        r = self.client.get(self.opp.get_absolute_url())
+        self.assertContains(r, "Volunteer for this opportunity", count=1)
+        self.assertNotContains(r, "I'm available")  # one date: just the big button, no duplicate per-date button
+        for gone in ("Helpful skills", "Special instructions", "of 3 joined", "Expenses aren"):
+            self.assertNotContains(r, gone)
+        self.assertContains(r, "Map ↗")
+
     def test_location_search_by_place_and_distance(self):
         make_opportunity(title="Christchurch Planting", city="Christchurch", lat=-43.53, lng=172.63)
         r = self.client.get("/opportunities/", {"place": "Petone", "distance": "25"})

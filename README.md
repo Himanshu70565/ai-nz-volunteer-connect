@@ -1,75 +1,76 @@
 # Aotearoa Volunteer Connect
 
-**Give a little time. Make a real difference.** A volunteer opportunity marketplace for
-Aotearoa New Zealand: organisations post opportunities and say how many people they need;
-volunteers find them by browsing, filtering by location, or simply describing their
-availability to an AI-powered search; places are confirmed atomically, with emails and
-calendar invites.
+**Give a little time. Make a real difference.**
 
-(The name is temporary and configurable through `BRAND_NAME`.)
+A website that connects volunteers with local organisations across Aotearoa New Zealand.
+Organisations post what they need, and volunteers find something that fits and sign up in a few taps.
 
-## Highlights
+## What it does
 
-- **Browse without an account.** Sign-up is only needed to volunteer. After sign-in you return to the same opportunity.
-- **AI search.** "I'm free tomorrow 10–2 near Wellington, keen on environmental stuff" becomes structured filters (Gemini, with an offline fallback), then a real database query, with a reason for each match.
-- **Capacity you can trust.** Atomic conditional updates, database constraints and a partial unique index. Tested: six simultaneous requests for the last place produce exactly one booking.
-- **Emails + calendar.** Confirmation (with .ics and an "Add to Google Calendar" link), organisation alerts, cancellations, a "team complete" email and reminders. Idempotent and retryable; never reported as sent unless the provider confirms it.
-- **Organisations.** Verified by an admin before publishing; multi-shift editor; volunteer list with consent-aware details; CSV export; approve, attendance, cancel or complete events.
-- **Privacy (NZ Privacy Act 2020).** Purpose-limited sharing, per-event consent for phone and emergency contact, data export, account deletion, audit log.
-- **Accessible, warm UI.** Keyboard and screen-reader friendly, mobile-first, no external CSS/JS dependencies.
+**For volunteers**
+- Browse opportunities without an account, and filter by what, where and when.
+- Ask the AI in plain words, like *"I'm free Saturday morning near Petone and love animals"*, by typing or tapping 🎤 to speak.
+- Sign up, get a confirmation email and calendar invite, and cancel easily if plans change.
 
-## Stack
+**For organisations**
+- Say or type a rough note, like *"need 6 people sat 9–12 to plant trees at Lyall Bay"*, and the AI drafts the listing for you to check.
+- See who's coming, export the list, and mark attendance.
 
-Python 3.12 · Django 5 · PostgreSQL · Google Gemini (`google-genai`) · Resend · server-rendered templates
+**Behind the scenes**
+- Places can't be overbooked, even when many people sign up at once.
+- An admin verifies every organisation before its listings go live.
+- Privacy follows the NZ Privacy Act 2020: phone numbers are shared only with consent, and people can download their data or delete their account.
 
-## Run locally
+## Run it locally
+
+You need **Python 3.12** and **PostgreSQL**.
 
 ```bash
-python3.12 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cp .env.example .env            # add keys if you have them; everything works without
-createdb volunteer_connect
-.venv/bin/python manage.py migrate
-.venv/bin/python manage.py seed_demo
-.venv/bin/python manage.py runserver
+python -m venv .venv
+.venv\Scripts\activate               # Windows   (Mac/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+copy .env.example .env               # Windows   (Mac/Linux: cp .env.example .env)
 ```
 
-Open http://localhost:8000. The seed command creates fictional sample organisations and
-opportunities, plus local admin, volunteer and organisation accounts; their logins are listed
-at the top of `opportunities/management/commands/seed_demo.py`.
+Open `.env` and fill in `DB_USER` and `DB_PASSWORD`. Then create the database and start the app:
 
-### Integrations (all optional in development)
+```bash
+createdb -U postgres volunteer_connect
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
+```
 
-| Variable | Enables | Without it |
+Go to **http://localhost:8000**.
+
+### Demo logins
+
+The `seed_demo` command creates fictional sample data. Every demo account uses the password `kiaora-demo-2026`.
+
+| Email | Account |
+|---|---|
+| `volunteer@volunteer.test` | Volunteer |
+| `org@volunteer.test` | Organisation |
+| `admin@volunteer.test` | Admin |
+
+## Optional keys
+
+Everything works without these keys. Add them to `.env` to switch on the real services.
+
+| Key | Turns on | Without it |
 |---|---|---|
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini interpretation of search requests | Built-in rule-based interpreter |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Real email delivery | Emails stored in the admin email log, marked "not sent" |
-| `GOOGLE_MAPS_API_KEY` | Geocoding any NZ address | Built-in list of NZ towns and suburbs |
-
-### Scheduled jobs (cron, every 15–60 minutes)
-
-```bash
-.venv/bin/python manage.py send_reminders            # 24h and 2h reminders (REMINDER_HOURS)
-```
-
-```bash
-.venv/bin/python manage.py retry_emails              # retry failed emails; never double-sends
-```
-
-```bash
-.venv/bin/python manage.py close_past_opportunities  # finished events leave the listings
-```
+| `GEMINI_API_KEY` | Smarter AI search, the AI listing writer and voice transcription | Built-in rule-based AI; voice uses the browser's own dictation (Chrome or Edge) |
+| `RESEND_API_KEY` | Real emails | Emails are logged in the admin panel instead of being sent |
+| `GOOGLE_MAPS_API_KEY` | Finding any NZ address | A built-in list of NZ towns and suburbs |
 
 ## Tests
 
 ```bash
-.venv/bin/python manage.py test
+python manage.py test --noinput
 ```
 
-33 tests cover the brief's business scenarios A–J, the acceptance-criteria workflows, the
-concurrency race, permissions, and the AI interpreter.
+## Stack
 
-## Docs
+Django 5 · PostgreSQL · Google Gemini · Resend · plain HTML, CSS and JavaScript
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) covers the architecture, capacity guarantees,
-AI flow, data model, API, integrations and roadmap.
+More detail is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

@@ -7,37 +7,27 @@
   <div class="detail-cover cat-{{ opp.category.slug }}" {% if opp.image %}style="background-image:url('{{ opp.image.url }}')"{% endif %} role="img" aria-label="{{ opp.category.name }}">{% if not opp.image %}{{ opp.category.icon }}{% endif %}</div>
   <div class="detail-layout">
     <article>
-      <div class="row"><span class="badge green">{{ opp.category.icon }} {{ opp.category.name }}</span>{% if opp.experience_level == "none" %}<span class="badge sun">No experience needed</span>{% endif %}{% if opp.is_outdoor %}<span class="badge">Outdoors</span>{% endif %}{% if opp.requires_approval %}<span class="badge">Organiser confirms each place</span>{% endif %}</div>
+      <div class="row"><span class="badge green">{{ opp.category.icon }} {{ opp.category.name }}</span>{% if opp.experience_level == "none" %}<span class="badge sun">No experience needed</span>{% elif opp.experience_level == "experienced" %}<span class="badge">Experience required</span>{% endif %}</div>
       <h1 style="margin-top:.6rem">{{ opp.title }}</h1>
       <p class="org row" style="gap:.5rem"><span class="logo-dot">{% if opp.organisation.logo %}<img src="{{ opp.organisation.logo.url }}" alt="">{% else %}{{ opp.organisation.initials }}{% endif %}</span>
-        <a href="{% url 'organisation_public' opp.organisation.pk %}"><strong>{{ opp.organisation.name }}</strong></a> <span class="badge green" title="Checked by our team">✔ Verified organisation</span></p>
+        <a href="{% url 'organisation_public' opp.organisation.pk %}"><strong>{{ opp.organisation.name }}</strong></a> <span class="badge green" title="Checked by our team">✔ Verified</span></p>
+      <p class="detail-where">📍 {{ location_text }}{% if distance is not None %} · {{ distance|floatformat:1 }} km away{% endif %} · <a href="https://www.google.com/maps/search/?api=1&query={{ location_text|urlencode }}" target="_blank" rel="noopener">Map ↗</a></p>
+
       <p style="font-size:1.12rem">{{ opp.summary }}</p>
-      <div class="facts">
-        <div class="fact"><b>Where</b>{{ location_text }}{% if distance is not None %}<br><span class="tiny">{{ distance|floatformat:1 }} km from {{ location.name }}</span>{% endif %}</div>
-        <div class="fact"><b>When</b>{% if shifts %}{{ shifts.0|nice_range }}{% if shifts|length > 1 %}<br><span class="tiny">+{{ shifts|length|add:"-1" }} more date{{ shifts|length|add:"-1"|pluralize }}</span>{% endif %}{% else %}No upcoming dates{% endif %}</div>
-        <div class="fact"><b>Experience</b>{{ opp.get_experience_level_display }}</div>
-        {% if opp.registration_deadline %}<div class="fact"><b>Sign up by</b>{{ opp.registration_deadline|date:"D j M, g:i a" }}</div>{% endif %}
-      </div>
-      <h2>About this opportunity</h2>
       <p>{{ opp.description|linebreaksbr }}</p>
-      {% if opp.responsibility_list %}<h2>What you'll do</h2>
-      <ul class="ticks">{% for r in opp.responsibility_list %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
-      {% if opp.required_skills %}<h3 style="margin-top:1.2rem">Helpful skills</h3><div class="row">{% for s in opp.required_skills %}<span class="badge">{{ s }}</span>{% endfor %}</div>{% endif %}
+      {% if opp.responsibility_list %}<ul class="ticks">{% for r in opp.responsibility_list %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+
       <h2 style="margin-top:1.6rem">Good to know</h2>
       <ul class="ticks">
         {% if opp.training_provided %}<li>Training is provided</li>{% endif %}
-        <li>{% if opp.own_transport_required %}You'll need your own transport{% else %}No car needed{% endif %}</li>
-        <li>{% if opp.expenses_reimbursed %}Reasonable expenses are reimbursed{% else %}Expenses aren't reimbursed{% endif %}</li>
+        {% if opp.own_transport_required %}<li>You'll need your own transport</li>{% endif %}
         {% if opp.what_to_bring %}<li>Bring: {{ opp.what_to_bring }}</li>{% endif %}
-        {% if opp.physical_requirements %}<li>{{ opp.physical_requirements }}</li>{% endif %}
-        {% if opp.accessibility_info %}<li>Accessibility: {{ opp.accessibility_info }}</li>{% endif %}
-        <li>Please cancel at least {{ opp.cancellation_notice_hours }} hours ahead if your plans change</li>
+        {% for f in opp.safeguarding_flags %}<li>{{ f }}</li>{% endfor %}
+        <li>Can't make it? Please cancel at least {{ opp.cancellation_notice_hours }} hours before</li>
       </ul>
-      {% if opp.safeguarding_flags %}<div class="card sun flat" style="margin-top:1rem"><h3>Requirements set by the organisation</h3><ul class="ticks flags">{% for f in opp.safeguarding_flags %}<li>{{ f }}</li>{% endfor %}</ul><p class="tiny" style="margin:.6rem 0 0">{{ opp.organisation.name }} manages these checks. {{ brand.name }} doesn't carry them out.</p></div>{% endif %}
-      {% if opp.special_instructions %}<h3 style="margin-top:1.2rem">Special instructions</h3><p>{{ opp.special_instructions|linebreaksbr }}</p>{% endif %}
-      <h2 style="margin-top:1.6rem">Contact</h2>
-      <p>{{ opp.contact_name }} · <a href="mailto:{{ opp.contact_email }}">{{ opp.contact_email }}</a>{% if opp.contact_phone %} · {{ opp.contact_phone }}{% endif %}{% if opp.organisation.website %} · <a href="{{ opp.organisation.website }}" rel="noopener" target="_blank">Website ↗</a>{% endif %}</p>
-      <p><a href="https://www.google.com/maps/search/?api=1&query={{ location_text|urlencode }}" target="_blank" rel="noopener">Open in Google Maps ↗</a></p>
+
+      <p class="detail-contact"><strong>Questions?</strong> {{ opp.contact_name }} · <a href="mailto:{{ opp.contact_email }}">{{ opp.contact_email }}</a>{% if opp.contact_phone %} · {{ opp.contact_phone }}{% endif %}</p>
+
       <details style="margin-top:1.5rem"><summary class="tiny">Report this listing</summary>
         <form method="post" action="{% url 'report_listing' opp.pk %}" class="card flat" style="margin-top:.6rem">{% csrf_token %}
           <div class="field"><label for="rep-reason">What's wrong?</label><select id="rep-reason" name="reason" required><option value="">Choose…</option>{% for k, v in report_reasons %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
@@ -48,25 +38,29 @@
     <aside class="detail-side">
       <div class="card">
         {% with n=opp.available_positions %}
-        <div class="spread"><div><div class="big-number">{{ n }}</div><div class="muted" style="font-weight:600">volunteer place{{ n|pluralize }} available</div></div><span class="badge {% if n == 0 %}coral{% else %}green{% endif %}">{{ opp.confirmed_volunteers }} of {{ opp.required_volunteers }} joined</span></div>
+        <div class="big-number">{{ n }}</div><div class="muted" style="font-weight:600">{% if n == 0 %}places left. This one's fully booked{% else %}place{{ n|pluralize }} left{% endif %}</div>
         <div class="places-bar" style="margin:.8rem 0 1rem"><span style="width:{{ opp|filled_pct }}%"></span></div>
         {% endwith %}
-        {% if shifts %}
+
+        {% if not shifts %}<p class="muted">There are no upcoming dates for this opportunity.</p>
+        {% elif shifts|length == 1 %}
+          {% with s=shifts.0 %}
+          <p style="margin:0 0 .8rem"><strong>🗓 {{ s|nice_range }}</strong></p>
+          {% if mine|get:s.pk %}<span class="badge green">{% with r=mine|get:s.pk %}{% if r.status == "pending" %}Awaiting confirmation{% else %}You're in!{% endif %}{% endwith %}</span>
+          {% elif s.available and opp.accepting_signups %}<a class="btn sun block lg" href="{% if user.is_authenticated %}{% url 'join' opp.pk %}{% else %}{% url 'login' %}?next={% url 'join' opp.pk %}{% endif %}">Volunteer for this opportunity</a>{% endif %}
+          {% endwith %}
+        {% else %}
+          <p class="tiny" style="margin:0 0 .4rem">Pick a date that suits you:</p>
           {% for s in shifts %}
           <div class="shift">
-            <div><strong>{{ s|nice_range }}</strong><div class="tiny">{% if s.available %}{{ s.available }} of {{ s.required_volunteers }} places left{% else %}Full{% endif %}</div></div>
+            <div><strong>{{ s|nice_range }}</strong><div class="tiny">{% if s.available %}{% places_label s.available %}{% else %}Full{% endif %}</div></div>
             {% if mine|get:s.pk %}<span class="badge green">{% with r=mine|get:s.pk %}{% if r.status == "pending" %}Awaiting confirmation{% else %}You're in!{% endif %}{% endwith %}</span>
-            {% elif s.available and opp.accepting_signups %}
-              {% if user.is_authenticated %}<a class="btn sm" href="{% url 'join' opp.pk %}?shift={{ s.pk }}">I'm available</a>
-              {% else %}<a class="btn sm" href="{% url 'login' %}?next={% url 'join' opp.pk %}%3Fshift%3D{{ s.pk }}">I'm available</a>{% endif %}
+            {% elif s.available and opp.accepting_signups %}<a class="btn sm" href="{% if user.is_authenticated %}{% url 'join' opp.pk %}?shift={{ s.pk }}{% else %}{% url 'login' %}?next={% url 'join' opp.pk %}%3Fshift%3D{{ s.pk }}{% endif %}">I'm available</a>
             {% else %}<span class="badge coral">Full</span>{% endif %}
           </div>
           {% endfor %}
-          {% if opp.accepting_signups and opp.available_positions %}
-            <a class="btn sun block lg" style="margin-top:1rem" href="{% if user.is_authenticated %}{% url 'join' opp.pk %}{% else %}{% url 'login' %}?next={% url 'join' opp.pk %}{% endif %}">Volunteer for this opportunity</a>
-            {% if not user.is_authenticated %}<p class="tiny center" style="margin:.6rem 0 0">You'll sign in or create a free account, then come straight back here.</p>{% endif %}
-          {% elif not opp.available_positions %}<p class="muted" style="margin-top:1rem">This one's fully booked. Places can reopen if someone cancels.</p>{% endif %}
-        {% else %}<p class="muted">There are no upcoming dates for this opportunity.</p>{% endif %}
+        {% endif %}
+        {% if shifts and not user.is_authenticated and opp.available_positions %}<p class="tiny center" style="margin:.6rem 0 0">You'll sign in or create a free account, then come straight back here.</p>{% endif %}
         {% if is_owner %}<hr><a class="btn light block" href="{% url 'org_opportunity' opp.pk %}">Manage this opportunity</a>{% endif %}
       </div>
       {% if more %}<div style="margin-top:1.2rem"><h3>More like this</h3>{% for o in more %}<p style="margin:.4rem 0"><a href="{{ o.get_absolute_url }}">{{ o.title }}</a><br><span class="tiny">{{ o.organisation.name }} · {{ o.city }}</span></p>{% endfor %}</div>{% endif %}

@@ -65,7 +65,7 @@ def transcribe(request):
         text = transcribe_audio(audio.read(), "audio/wav")
     except Exception:  # network, quota or model error: the person can still type
         log.exception("Voice transcription failed")
-        return JsonResponse({"error": "We couldn't transcribe that just now. Please try again or type instead."}, status=502)
+        return JsonResponse({"error": "We couldn't transcribe that just now. Please try again or type instead.", "fallback": "browser"}, status=502)
     if not text:
         return JsonResponse({"error": "We didn't catch any words. Try again a little closer to the microphone."}, status=422)
     return JsonResponse({"text": text[:1500]})

@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}{{ brand.name }} · {{ brand.tagline }}{% endblock %}</title>
   <meta name="description" content="Discover meaningful volunteering opportunities across Aotearoa New Zealand. {{ brand.tagline }}">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2228%22 fill=%22%231f5b45%22/><text x=%2250%22 y=%2268%22 font-size=%2258%22 text-anchor=%22middle%22>🌿</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='40' height='40' rx='11' fill='%230b2233'/%3E%3Ccircle cx='28' cy='13' r='5' fill='%23ffc233'/%3E%3Cpath d='M3 31 L14 15 L19 22 L23 17 L37 31 Z' fill='%230b6e5b'/%3E%3Cpath d='M3 33.5 C9 31 14 36 20 33.5 S31 31 37 33.5 V37 H3 Z' fill='%231d6f99'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0b2233">
   <link rel="stylesheet" href="{% static 'css/app.css' %}?v={{ asset_v }}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="{% url 'home' %}"><span class="mark" aria-hidden="true">🌿</span><span>{{ brand.short }}<small>Aotearoa New Zealand</small></span></a>
+    <a class="brand" href="{% url 'home' %}"><span class="mark">{% include "partials/logo.svg" %}</span><span>{{ brand.short }}<small>Aotearoa New Zealand</small></span></a>
     <nav class="nav" aria-label="Main">
       <a href="{% url 'opportunity_list' %}" {% if request.resolver_match.url_name == 'opportunity_list' %}aria-current="page"{% endif %}>Find opportunities</a>
       <a href="{% url 'ai_search' %}" {% if request.resolver_match.url_name == 'ai_search' %}aria-current="page"{% endif %}>✨ Ask</a>
@@ -65,7 +66,7 @@
 <footer class="site-footer">
   <div class="wrap">
     <div class="cols">
-      <div><div class="brand" style="color:#fff"><span class="mark">🌿</span>{{ brand.name }}</div><p style="margin-top:.8rem">{{ brand.tagline }}<br>Every contribution matters.</p></div>
+      <div><div class="brand" style="color:#fff"><span class="mark">{% include "partials/logo.svg" %}</span>{{ brand.name }}</div><p style="margin-top:.8rem">{{ brand.tagline }}<br>Every contribution matters.</p></div>
       <div><h3>Volunteers</h3><ul><li><a href="{% url 'opportunity_list' %}">Browse opportunities</a></li><li><a href="{% url 'ai_search' %}">Ask our AI helper</a></li><li><a href="{% url 'signup' %}">Create an account</a></li></ul></div>
       <div><h3>Organisations</h3><ul>{% if user.is_org %}<li><a href="{% url 'org_opportunity_new' %}">Post an opportunity</a></li>
         {% else %}<li><a href="{% url 'signup_org' %}">Register your organisation</a></li>{% if not user.is_authenticated %}<li><a href="{% url 'login' %}">Organisation sign in</a></li>{% endif %}{% endif %}</ul></div>

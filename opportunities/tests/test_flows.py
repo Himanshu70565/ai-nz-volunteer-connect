@@ -36,6 +36,23 @@ class PublicBrowsingTests(TestCase):
         self.assertNotContains(r, "Christchurch Planting")
         self.assertContains(r, " km")
 
+    def test_simple_search_page_with_when_and_cause_chips(self):
+        from opportunities.forms import when_range
+        r = self.client.get("/opportunities/")
+        self.assertContains(r, "All causes")
+        self.assertContains(r, 'name="when"')
+        self.assertNotContains(r, 'name="skills"')
+        self.assertNotContains(r, 'name="date_from"')
+        self.assertNotContains(r, "Clear all filters")
+        # "All causes" sends an empty value; it must not break the other filters.
+        r = self.client.get("/opportunities/", {"category": "", "q": "beach"})
+        self.assertContains(r, "Beach Clean-up Volunteer")
+        self.assertContains(r, "Clear all filters")
+        mon = date(2026, 11, 30)
+        self.assertEqual(when_range("weekend", mon), (date(2026, 12, 5), date(2026, 12, 6)))
+        self.assertEqual(when_range("weekend", date(2026, 12, 6)), (date(2026, 12, 6), date(2026, 12, 6)))
+        self.assertEqual(when_range("week", mon), (mon, date(2026, 12, 6)))
+
     def test_location_endpoint_rejects_points_outside_nz_and_rounds(self):
         r = self.client.post("/location/", json.dumps({"lat": 51.5, "lng": -0.12}), content_type="application/json")
         self.assertEqual(r.status_code, 400)
@@ -59,6 +76,19 @@ class VolunteerFlowTests(TestCase):
         self.opp, self.shift = make_opportunity(required=10)
         self.vol = make_volunteer("aroha@example.com")
         self.client.force_login(self.vol)
+
+    def test_simple_profile_form_saves(self):
+        r = self.client.get("/accounts/profile/")
+        for gone in ("p-bio", "p-languages", "p-experience", "p-availability", "p-suburb", "p-profile_image"):
+            self.assertNotContains(r, f'name="{gone}"')
+        cat = Category.objects.first()
+        r = self.client.post("/accounts/profile/", {"p-full_name": "Aroha Ngata", "p-city": "Wellington", "p-phone": "021 555 0100",
+                                                     "p-interests": [cat.slug], "p-skills": "first aid, cooking", "n-notify_reminders": "on"})
+        self.assertRedirects(r, "/accounts/profile/", fetch_redirect_response=False)
+        prof = self.vol.volunteer_profile
+        prof.refresh_from_db()
+        self.assertEqual((prof.full_name, prof.city, prof.skills, prof.interests), ("Aroha Ngata", "Wellington", ["first aid", "cooking"], [cat.slug]))
+        self.assertIsNotNone(prof.latitude)  # town is enough to work out distances
 
     def test_confirm_participation_then_cancel(self):
         with self.captureOnCommitCallbacks(execute=True):
@@ -143,6 +173,45 @@ class OrganisationFlowTests(TestCase):
         self.assertIsNotNone(opp.latitude)  # geocoded from the built-in NZ places
         self.client.logout()
         self.assertContains(self.client.get("/opportunities/"), "Tree Planting")
+
+    def test_type_follows_number_of_dates(self):
+        self._post_new()
+        self.assertEqual(Opportunity.objects.get(title="Tree Planting").kind, Opportunity.ONE_TIME)
+        day2 = (timezone.localdate() + timedelta(days=12)).isoformat()
+        self._post_new(title="Weekly Planting", **{"shifts-TOTAL_FORMS": "2", "shifts-1-date": day2, "shifts-1-start": "09:30",
+                                                   "shifts-1-end": "11:45", "shifts-1-required_volunteers": "4"})
+        opp = Opportunity.objects.get(title="Weekly Planting")
+        self.assertEqual((opp.kind, opp.required_volunteers), (Opportunity.SHIFTS, 14))
+
+    def test_shift_times_are_dropdowns_in_nz_format(self):
+        r = self.client.get("/org/opportunities/new/")
+        self.assertContains(r, '<option value="09:30">9:30 am</option>', html=True)
+        self.assertContains(r, '<option value="13:00">1:00 pm</option>', html=True)
+        self.assertNotContains(r, 'type="time"')
+
+    def test_simple_profile_form_saves_and_fills_region(self):
+        r = self.client.get("/org/profile/")
+        for gone in ('name="registration_number"', 'name="logo"', 'name="address"', 'name="region"'):
+            self.assertNotContains(r, gone)
+        r = self.client.post("/org/profile/", {
+            "name": "Coast Care", "organisation_type": "charity", "description": "We look after the coast.", "city": "Petone",
+            "website": "", "contact_person": "Aroha", "contact_email": "team@example.org", "contact_phone": "",
+            "n-notify_new_volunteers": "on"})
+        self.assertRedirects(r, "/org/", fetch_redirect_response=False)
+        self.org.refresh_from_db()
+        self.assertEqual((self.org.name, self.org.city, self.org.region), ("Coast Care", "Petone", "Wellington"))
+
+    def test_home_page_sends_organisations_to_their_dashboard(self):
+        self.assertRedirects(self.client.get("/"), "/org/", fetch_redirect_response=False)
+        r = self.client.get("/opportunities/")
+        self.assertEqual(r.status_code, 200)  # can still see the public listings
+        self.assertNotContains(r, "Our dashboard")  # the logo is the way back, so no duplicate menu item
+        self.assertNotContains(r, "My volunteering")
+        self.client.logout()
+        r = self.client.get("/")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, "Become an organisation partner")
+        self.assertContains(r, "How it works")
 
     def test_unverified_org_cannot_publish(self):
         self.org.verification_status = "pending"

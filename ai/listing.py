@@ -37,19 +37,13 @@ class ShiftDraft(BaseModel):
 class ListingDraft(BaseModel):
     title: str = Field("", description="Short, specific, inviting title, max 80 characters, e.g. 'Native Tree Planting at Lyall Bay'")
     summary: str = Field("", description="One or two warm sentences for the listing card, max 190 characters")
-    description: str = Field("", description="2–3 short friendly paragraphs: what's happening, why it matters, what the day looks like. Only facts from the note, plus general encouragement.")
+    description: str = Field("", description="2–3 short friendly paragraphs: what's happening, why it matters, what the day looks like, and anything volunteers should bring. Only facts from the note, plus general encouragement.")
     category: Optional[str] = Field(None, description="One category slug from the allowed list")
     responsibilities: list[str] = Field(default_factory=list, description="3–6 short tasks volunteers will do")
-    required_skills: list[str] = Field(default_factory=list, description="Only skills the role really needs; empty if anyone can help")
     experience_level: Literal["none", "some", "experienced"] = Field("none")
-    is_outdoor: bool = Field(False)
     address: str = Field("", description="Meeting point or address exactly as given in the note; empty if none")
     suburb: str = Field("", description="NZ suburb, if named")
     city: str = Field("", description="NZ town or city; infer from a well-known suburb (e.g. Lyall Bay → Wellington)")
-    what_to_bring: str = Field("", description="Clothing or equipment volunteers should bring, if mentioned or obviously needed")
-    physical_requirements: str = Field("", description="Physical demands, if the activity clearly involves them")
-    min_age: Optional[int] = Field(None, description="Only if the note states an age limit")
-    training_provided: bool = Field(False, description="True only if the note says training or a briefing is given")
     shifts: list[ShiftDraft] = Field(default_factory=list, description="One entry per date/time slot")
     to_check: list[str] = Field(default_factory=list, description="Short notes on what the organisation must still fill in or confirm, e.g. 'Add the exact meeting point'")
 
@@ -96,7 +90,6 @@ def _gemini_draft(note, org, now, cats) -> ListingDraft:
 
 
 PEOPLE_RE = re.compile(r"\b(\d{1,3})\s*(?:people|volunteers?|vols?|helpers?|ppl|pax|hands|persons?)\b", re.I)
-BRING_RE = re.compile(r"\bbring(?:\s+(?:your|own|their|a|an))*\s+([^.;\n]+)", re.I)
 
 
 def _suburb_and_city(place):
@@ -117,13 +110,9 @@ def _offline_draft(note, org, now, cats) -> ListingDraft:
     c = parser.parse(note, now.date(), cats)
     cat = next((x for x in cats if x.slug in c.categories), None)
     place = nz_places.find_in_text(note)
-    d = ListingDraft(category=cat.slug if cat else None, required_skills=c.skills[:5], is_outdoor=bool(c.outdoor),
-                     experience_level="none")
+    d = ListingDraft(category=cat.slug if cat else None, experience_level="none")
     if place:
         d.suburb, d.city = _suburb_and_city(place)
-    m = BRING_RE.search(note)
-    if m:
-        d.what_to_bring = m.group(1).strip()[:200].capitalize()
     where = d.suburb or d.city
     what = cat.name if cat else "Volunteers"
     d.title = f"{what} volunteers needed{f' in {where}' if where else ''}" if cat else f"Volunteers needed{f' in {where}' if where else ''}"
@@ -136,7 +125,7 @@ def _offline_draft(note, org, now, cats) -> ListingDraft:
         d.shifts = [ShiftDraft(date=c.date_from, start_time=c.start_time if explicit else None,
                                end_time=c.end_time if explicit else None, volunteers=int(n.group(1)) if n else None)]
     d.to_check = ["This draft was made by the offline helper: please rewrite the title, summary and description in your own words",
-                  "List what volunteers will do"]
+                  "Add what volunteers will do to the description"]
     return d
 
 
@@ -144,24 +133,26 @@ def _clean(s, n):
     return re.sub(r"\s+", " ", (s or "")).strip()[:n]
 
 
+def _with_tasks(description, tasks):
+    """The form has one description field: append the tasks to it as a bullet list."""
+    text = (description or "").strip()
+    tasks = [_clean(t, 200) for t in tasks[:8] if _clean(t, 200)]
+    if tasks:
+        text += ("\n\n" if text else "") + "What you'll do:\n" + "\n".join(f"- {t}" for t in tasks)
+    return text
+
+
 def validate(d: ListingDraft, today: date, cats: dict) -> tuple[dict, list, list]:
     """Turn a model draft into safe form values; drop anything malformed."""
     values = {
         "title": _clean(d.title, 140),
         "summary": _clean(d.summary, 200),
-        "description": (d.description or "").strip()[:6000],
+        "description": _with_tasks(d.description, d.responsibilities)[:6000],
         "category": cats.get(d.category),
-        "responsibilities": "\n".join(_clean(r, 200) for r in d.responsibilities[:8] if _clean(r, 200)),
-        "required_skills": [_clean(s, 40) for s in d.required_skills[:5] if _clean(s, 40)],
         "experience_level": d.experience_level if d.experience_level in ("none", "some", "experienced") else "none",
-        "is_outdoor": bool(d.is_outdoor),
         "address": _clean(d.address, 250),
         "suburb": _clean(d.suburb, 80),
         "city": _clean(d.city, 80),
-        "what_to_bring": _clean(d.what_to_bring, 400),
-        "physical_requirements": _clean(d.physical_requirements, 300),
-        "min_age": d.min_age if isinstance(d.min_age, int) and 5 <= d.min_age <= 99 else None,
-        "training_provided": bool(d.training_provided),
     }
     shifts = []
     for s in d.shifts[:MAX_SHIFTS]:

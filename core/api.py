@@ -210,7 +210,7 @@ def organisations_create(request):
 def organisations_me(request):
     org = get_object_or_404(Organisation, owner=request.user)
     if request.method == "PUT":
-        data = {f: getattr(org, f) for f in OrganisationForm.Meta.fields if f != "logo"} | (_json(request) or {})
+        data = {f: getattr(org, f) for f in OrganisationForm.Meta.fields} | (_json(request) or {})
         form = OrganisationForm(data, instance=org)
         if not form.is_valid():
             return JsonResponse({"errors": form.errors}, status=400)
@@ -247,13 +247,11 @@ def _save_opportunity_api(request, org, opp):
         return JsonResponse({"error": "Invalid JSON"}, status=400)
     if opp and opp.status in (Opportunity.CANCELLED, Opportunity.COMPLETED, Opportunity.EXPIRED):
         return JsonResponse({"error": "This opportunity can no longer be edited."}, status=409)
-    base = {f: getattr(opp, f if f != "category" else "category_id") for f in OpportunityForm.Meta.fields if f != "image"} if opp else {}
+    base = {f: getattr(opp, f if f != "category" else "category_id") for f in OpportunityForm.Meta.fields} if opp else {}
     data = base | {k: v for k, v in body.items() if k not in ("shifts", "publish")}
     if isinstance(data.get("category"), str) and not str(data["category"]).isdigit():
         cat = Category.objects.filter(slug=data["category"]).first()
         data["category"] = cat.pk if cat else None
-    if isinstance(data.get("required_skills"), list):
-        data["required_skills"] = ", ".join(data["required_skills"])
     form = OpportunityForm(data, instance=opp or Opportunity(organisation=org), organisation=org)
     if not form.is_valid():
         return JsonResponse({"errors": form.errors}, status=400)

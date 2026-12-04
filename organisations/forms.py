@@ -1,82 +1,57 @@
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from django import forms
 from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.utils import timezone
 
-from accounts.forms import ListField
 from core.geo import geocode, in_nz
 from opportunities.models import Category, Opportunity, Shift
 
 from .models import Organisation
 
 
-def _check_image(img):
-    if img and getattr(img, "size", 0) > 4 * 1024 * 1024:
-        raise forms.ValidationError("Please use an image under 4 MB.")
-    return img
-
-
 class OrganisationForm(forms.ModelForm):
     class Meta:
         model = Organisation
-        fields = ["name", "organisation_type", "registration_number", "description", "website", "logo", "address", "city",
-                  "region", "contact_person", "contact_email", "contact_phone"]
+        fields = ["name", "organisation_type", "description", "city", "website", "contact_person", "contact_email", "contact_phone"]
         widgets = {"description": forms.Textarea(attrs={"rows": 5})}
+        labels = {"name": "Organisation name", "organisation_type": "Type of organisation", "city": "Town or city"}
         help_texts = {"description": "Who you are and the difference you make. Volunteers read this!",
                       "contact_email": "Volunteer sign-up notifications go here"}
 
-    def clean_logo(self):
-        return _check_image(self.cleaned_data.get("logo"))
-
     def save(self, commit=True):
         org = super().save(commit=False)
-        loc = geocode(", ".join(p for p in [org.address, org.city] if p)) or geocode(org.city)
+        loc = geocode(org.city)  # location and region come from the town; no street address needed
         if loc:
             org.latitude, org.longitude = loc["lat"], loc["lng"]
-            org.region = org.region or loc.get("region", "")
+            org.region = loc.get("region") or org.region
         if commit:
             org.save()
         return org
 
 
 class OpportunityForm(forms.ModelForm):
-    required_skills = ListField(required=False, help_text="Comma separated. Leave blank if anyone can help.")
-
     class Meta:
         model = Opportunity
         fields = [
-            "title", "summary", "description", "category", "responsibilities", "required_skills", "experience_level", "kind",
-            "address", "suburb", "city", "region", "latitude", "longitude", "is_outdoor",
-            "registration_deadline", "requires_approval", "cancellation_notice_hours",
-            "min_age", "physical_requirements", "training_provided", "own_transport_required", "expenses_reimbursed",
-            "police_vetting_required", "references_required", "works_with_children_or_vulnerable", "emergency_contact_required",
-            "contact_name", "contact_email", "contact_phone", "image", "accessibility_info", "what_to_bring", "special_instructions",
+            "title", "summary", "description", "category", "experience_level",
+            "address", "suburb", "city", "region", "latitude", "longitude",
+            "contact_name", "contact_email", "contact_phone",
         ]
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 5}),
-            "responsibilities": forms.Textarea(attrs={"rows": 4, "placeholder": "Welcome other volunteers\nHand out gloves and bags\nSort what we collect"}),
-            "special_instructions": forms.Textarea(attrs={"rows": 3}),
-            "registration_deadline": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+            "description": forms.Textarea(attrs={"rows": 8, "placeholder": "What's happening and why it matters.\n\nWhat volunteers will do:\n- Welcome other volunteers\n- Hand out gloves and bags\n- Sort what we collect"}),
             "latitude": forms.NumberInput(attrs={"step": "any"}), "longitude": forms.NumberInput(attrs={"step": "any"}),
         }
-        labels = {"is_outdoor": "This is mostly outdoors", "kind": "Type", "latitude": "Latitude (optional)", "longitude": "Longitude (optional)"}
-        help_texts = {"address": "Street address or meeting point. Shown to the public.",
-                      "latitude": "We'll work this out from the address if you leave it blank.",
-                      "police_vetting_required": "You arrange vetting; the platform does not check it."}
+        help_texts = {"address": "Street address or meeting point. Shown to the public."}
 
     def __init__(self, *args, organisation=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["category"].queryset = Category.objects.filter(active=True)
-        self.fields["registration_deadline"].input_formats = ["%Y-%m-%dT%H:%M"]
         if organisation and not self.instance.pk:
             self.initial.setdefault("contact_name", organisation.contact_person)
             self.initial.setdefault("contact_email", organisation.contact_email)
             self.initial.setdefault("contact_phone", organisation.contact_phone)
             self.initial.setdefault("city", organisation.city)
-
-    def clean_image(self):
-        return _check_image(self.cleaned_data.get("image"))
 
     def clean(self):
         d = super().clean()
@@ -91,27 +66,51 @@ class OpportunityForm(forms.ModelForm):
             if loc:
                 d["latitude"], d["longitude"] = loc["lat"], loc["lng"]
                 d["region"] = d.get("region") or loc.get("region", "")
+            elif self.instance.pk and not {"address", "suburb", "city"} & set(self.changed_data):
+                # Place unchanged but geocoding is unavailable right now: keep the coordinates we had.
+                d["latitude"], d["longitude"] = self.instance.latitude, self.instance.longitude
         return d
+
+
+def _time_label(t):
+    return f"{t.hour % 12 or 12}:{t:%M} {'am' if t.hour < 12 else 'pm'}"
+
+
+# Every 15 minutes from 5am to 11:45pm, shown as "9:30 am" (easier than the browser's clock picker).
+TIME_GRID = [time(h, m) for h in range(5, 24) for m in (0, 15, 30, 45)]
+
+
+def _time_choices(current=None):
+    times = set(TIME_GRID) | ({current} if current else set())  # keep an existing off-grid time selectable
+    return [("", "Select…")] + [(t.strftime("%H:%M"), _time_label(t)) for t in sorted(times)]
 
 
 class ShiftForm(forms.ModelForm):
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    start = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"), label="Start")
-    end = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"), label="End")
+    start = forms.TimeField(widget=forms.Select(attrs={"data-time": "start"}), label="Start")
+    end = forms.TimeField(widget=forms.Select(attrs={"data-time": "end"}), label="End")
 
     class Meta:
         model = Shift
         fields = ["required_volunteers"]
         labels = {"required_volunteers": "Volunteers needed"}
-        widgets = {"required_volunteers": forms.NumberInput(attrs={"min": 1, "max": 500})}
+        widgets = {"required_volunteers": forms.NumberInput(attrs={"min": 1, "max": 500, "placeholder": "e.g. 6"})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["date"].widget.attrs["min"] = timezone.localdate().isoformat()
         if self.instance.pk:
             s, e = timezone.localtime(self.instance.start_datetime), timezone.localtime(self.instance.end_datetime)
             self.initial.update(date=s.date(), start=s.time(), end=e.time())
+            self.fields["date"].widget.attrs.pop("min")  # past shifts stay editable as they are
             if self.instance.confirmed_count:
                 self.fields["required_volunteers"].help_text = f"{self.instance.confirmed_count} already confirmed"
+        for name in ("start", "end"):
+            current = self.initial.get(name)
+            if isinstance(current, time):
+                current = current.replace(second=0, microsecond=0)
+                self.initial[name] = current.strftime("%H:%M")  # match the option values
+            self.fields[name].widget.choices = _time_choices(current if isinstance(current, time) else None)
 
     def clean(self):
         d = super().clean()

@@ -20,8 +20,8 @@
         <dt>Where</dt><dd>{{ opp.address }}{% if opp.suburb %}, {{ opp.suburb }}{% endif %}, {{ opp.city }}</dd>
         <dt>Organiser</dt><dd>{{ opp.contact_name }} · {{ opp.contact_email }}</dd>
       </dl>
-      <h3 style="margin-top:1rem">What you'll do</h3>
-      <ul class="ticks">{% for r in opp.responsibility_list %}<li>{{ r }}</li>{% endfor %}</ul>
+      {% if opp.responsibility_list %}<h3 style="margin-top:1rem">What you'll do</h3>
+      <ul class="ticks">{% for r in opp.responsibility_list %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
     </div></div>
     <div class="flow-step"><span class="n">3</span><div>
       <h2 style="font-size:1.15rem">A little about you</h2>

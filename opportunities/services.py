@@ -75,9 +75,12 @@ class NotAllowed(RegistrationError):
 
 
 def refresh_dates(opp):
-    agg = opp.shifts.exclude(status=Shift.CANCELLED).aggregate(s=Min("start_datetime"), e=Max("end_datetime"))
-    Opportunity.objects.filter(pk=opp.pk).update(start_datetime=agg["s"], end_datetime=agg["e"])
-    opp.start_datetime, opp.end_datetime = agg["s"], agg["e"]
+    """Dates and type come from the shifts: one date = one-time event, more = multiple dates."""
+    live = opp.shifts.exclude(status=Shift.CANCELLED)
+    agg = live.aggregate(s=Min("start_datetime"), e=Max("end_datetime"))
+    kind = Opportunity.SHIFTS if live.count() > 1 else Opportunity.ONE_TIME
+    Opportunity.objects.filter(pk=opp.pk).update(start_datetime=agg["s"], end_datetime=agg["e"], kind=kind)
+    opp.start_datetime, opp.end_datetime, opp.kind = agg["s"], agg["e"], kind
 
 
 def recompute_status(opp):

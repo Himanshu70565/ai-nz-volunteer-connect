@@ -224,11 +224,20 @@ dialog::backdrop { background: rgba(31, 42, 36, .45); }
 .quote::before { content: "“"; font: 700 3.2rem/1 var(--display); color: var(--sun); position: absolute; top: .2rem; right: 1rem; }
 
 /* Listing */
+/* Find opportunities: one search bar, cause chips, everything else tucked away */
 .list-layout { display: grid; gap: 1.5rem; }
-@media (min-width: 980px) { .list-layout { grid-template-columns: 290px 1fr; align-items: start; } .filters { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; } }
-.filters details summary { cursor: pointer; font-weight: 700; padding: .3rem 0; }
-.filters .checks { grid-template-columns: 1fr; gap: .3rem; }
-.filters .check { padding: .45em .6em; font-size: .88rem; }
+@media (min-width: 980px) { .list-layout { grid-template-columns: 290px 1fr; align-items: start; }
+  .search-panel { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; } }
+.search-panel .label { display: block; font-weight: 650; margin-bottom: .35rem; }
+.cause-chips { display: flex; gap: .35rem; flex-wrap: wrap; }
+.cause-chips input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip:has(input:checked) { background: var(--forest); border-color: var(--forest); color: #fff; }
+.chip:has(input:focus-visible) { outline: 3px solid var(--sun); outline-offset: 2px; }
+.more-filters { margin-top: .9rem; }
+.more-filters summary { cursor: pointer; font-weight: 650; font-size: .92rem; color: var(--forest); }
+.more-grid { display: grid; gap: .8rem; margin-top: .8rem; }
+.more-grid .check { font-size: .88rem; }
+.results-line { margin: 0 0 1rem; color: var(--ink-2); }
 .empty { text-align: center; padding: 2.5rem 1rem; background: #fff; border-radius: var(--radius); border: 1.5px dashed var(--line); }
 .empty .big { font-size: 2.6rem; }
 .pager { display: flex; gap: .4rem; justify-content: center; margin-top: 1.5rem; }
@@ -281,6 +290,10 @@ table.table th { font-size: .76rem; text-transform: uppercase; letter-spacing: .
 .shift-row { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr 1fr 1fr auto; align-items: end; padding: .7rem; background: var(--cream); border-radius: var(--radius-sm); margin-bottom: .5rem; }
 @media (max-width: 680px) { .shift-row { grid-template-columns: 1fr 1fr; } }
 .shift-row .field { margin: 0; }
+.shift-row select { width: 100%; }
+.shift-remove { align-self: center; padding-top: 1.4rem; text-align: center; min-width: 2.2rem; }
+.shift-remove [data-remove-shift] { text-decoration: none; font-size: 1.1rem; color: var(--ink-2); padding: .3rem .5rem; border-radius: 8px; }
+.shift-remove [data-remove-shift]:hover { background: var(--coral-soft); color: #8c2e1a; }
 
 .staff-nav { display: flex; gap: .3rem; flex-wrap: wrap; margin: 1rem 0 1.4rem; }
 

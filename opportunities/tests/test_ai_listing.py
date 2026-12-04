@@ -31,7 +31,7 @@ class ListingWriterTests(TestCase):
         self.assertContains(r, 'value="6"')  # volunteers needed
         self.assertContains(r, next_saturday().isoformat())
         self.assertContains(r, 'value="09:00"')
-        self.assertContains(r, "Gloves")
+        self.assertContains(r, "bring gloves")  # kept in the description
         self.assertContains(r, 'value="Newtown"')
         self.assertContains(r, 'action="/org/opportunities/new/"')  # Save goes through the normal, validated create view
 
@@ -48,14 +48,13 @@ class ListingWriterTests(TestCase):
     def test_validation_drops_unsafe_model_output(self):
         today = date(2026, 12, 4)
         raw = listing.ListingDraft(
-            title="x" * 500, category="not-a-category", min_age=200,
+            title="x" * 500, category="not-a-category",
             shifts=[listing.ShiftDraft(date="2020-01-01", start_time="14:00", end_time="10:00", volunteers=9999),
                     listing.ShiftDraft(date="2026-12-05", start_time="09:00", end_time="12:00", volunteers=6)],
         )
         values, shifts, to_check = listing.validate(raw, today, {c.slug: c for c in Category.objects.all()})
         self.assertEqual(len(values["title"]), 140)
         self.assertIsNone(values["category"])
-        self.assertIsNone(values["min_age"])
         self.assertEqual(shifts[0], {"date": date(2026, 12, 5), "start": timezone.datetime(2026, 1, 1, 9).time(),
                                      "end": timezone.datetime(2026, 1, 1, 12).time(), "required_volunteers": 6})
         self.assertEqual(shifts[1], {"date": None, "start": timezone.datetime(2026, 1, 1, 14).time(), "end": None, "required_volunteers": None})

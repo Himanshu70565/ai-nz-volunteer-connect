@@ -86,32 +86,27 @@ class OrganisationSignupForm(_BaseSignup):
 
 
 class VolunteerProfileForm(forms.ModelForm):
-    skills = ListField(required=False, help_text="Comma separated, e.g. first aid, cooking, web development")
-    languages = ListField(required=False, help_text="e.g. English, te reo Māori, Hindi")
+    """Just what organisations need to plan, plus the causes we use to suggest opportunities."""
     interests = forms.MultipleChoiceField(required=False, widget=forms.CheckboxSelectMultiple, label="Causes you care about")
+    skills = ListField(required=False, label="Skills (optional)", help_text="Comma separated, e.g. first aid, cooking, driving",
+                       widget=forms.TextInput(attrs={"placeholder": "e.g. first aid, cooking, driving"}))
 
     class Meta:
         model = VolunteerProfile
-        fields = ["full_name", "phone", "city", "suburb", "bio", "profile_image", "skills", "interests", "languages",
-                  "experience", "availability", "share_phone_with_orgs", "emergency_contact_name", "emergency_contact_phone"]
-        widgets = {"bio": forms.Textarea(attrs={"rows": 3}), "experience": forms.Textarea(attrs={"rows": 3})}
-        labels = {"bio": "About you (optional)", "availability": "When are you usually free?",
-                  "emergency_contact_name": "Emergency contact name", "emergency_contact_phone": "Emergency contact phone"}
-        help_texts = {"emergency_contact_name": "Only shared with an organisation if their role requires it and you agree when signing up."}
+        fields = ["full_name", "city", "phone", "interests", "skills", "share_phone_with_orgs",
+                  "emergency_contact_name", "emergency_contact_phone"]
+        labels = {"full_name": "Your name", "city": "Town or city", "phone": "Phone (optional)",
+                  "share_phone_with_orgs": "Share my phone number with organisations I sign up with",
+                  "emergency_contact_name": "Name", "emergency_contact_phone": "Phone"}
+        widgets = {"city": forms.TextInput(attrs={"list": "nz-places", "placeholder": "e.g. Wellington"})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["interests"].choices = [(c.slug, f"{c.icon} {c.name}") for c in Category.objects.filter(active=True)]
 
-    def clean_profile_image(self):
-        img = self.cleaned_data.get("profile_image")
-        if img and getattr(img, "size", 0) > 3 * 1024 * 1024:
-            raise forms.ValidationError("Please use an image under 3 MB.")
-        return img
-
     def save(self, commit=True):
         prof = super().save(commit=False)
-        loc = geocode(", ".join(p for p in [prof.suburb, prof.city] if p))
+        loc = geocode(prof.city) if prof.city else None
         if loc:
             prof.latitude, prof.longitude = loc["lat"], loc["lng"]
         if commit:

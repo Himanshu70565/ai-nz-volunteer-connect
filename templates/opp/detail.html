@@ -20,8 +20,8 @@
       </div>
       <h2>About this opportunity</h2>
       <p>{{ opp.description|linebreaksbr }}</p>
-      <h2>What you'll do</h2>
-      <ul class="ticks">{% for r in opp.responsibility_list %}<li>{{ r }}</li>{% endfor %}</ul>
+      {% if opp.responsibility_list %}<h2>What you'll do</h2>
+      <ul class="ticks">{% for r in opp.responsibility_list %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
       {% if opp.required_skills %}<h3 style="margin-top:1.2rem">Helpful skills</h3><div class="row">{% for s in opp.required_skills %}<span class="badge">{{ s }}</span>{% endfor %}</div>{% endif %}
       <h2 style="margin-top:1.6rem">Good to know</h2>
       <ul class="ticks">

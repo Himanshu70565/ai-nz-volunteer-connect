@@ -194,4 +194,120 @@
     showDuration(row);
     row.querySelector("input[type=date]").focus();
   });
+  // --- Voice notes in the AI boxes -------------------------------------------
+  // Record → (Gemini on the server, or the browser's own dictation) → text in the box → submit,
+  // so the AI search runs or the listing writer fills the form, exactly as if it had been typed.
+  var MAX_SECONDS = 60;
+  var Dictation = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && (window.AudioContext || window.webkitAudioContext));
+
+  function voiceStatus(btn, text, isError) {
+    var el = document.querySelector('[data-voice-status="' + btn.getAttribute("data-voice-for") + '"]');
+    if (el) { el.textContent = text || ""; el.classList.toggle("error", !!isError); }
+  }
+  function setState(btn, state, label) {
+    btn.dataset.state = state;
+    btn.setAttribute("aria-pressed", state === "recording" ? "true" : "false");
+    btn.querySelector(".voice-label").textContent = label;
+    btn.disabled = state === "busy";
+  }
+  function useTranscript(btn, text) {
+    var ta = document.getElementById(btn.getAttribute("data-voice-for"));
+    text = (text || "").trim();
+    if (!ta || !text) return;
+    ta.value = (ta.value.trim() ? ta.value.trim() + " " : "") + text;
+    voiceStatus(btn, "Heard: “" + text + "”");
+    var form = ta.form;
+    if (form.requestSubmit) form.requestSubmit(); else form.submit();
+  }
+
+  // 16 kHz mono 16-bit WAV: small, and a format every speech model accepts.
+  function toWav(blob) {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    return blob.arrayBuffer().then(function (buf) {
+      var ctx = new Ctx();
+      return new Promise(function (ok, fail) { ctx.decodeAudioData(buf, ok, fail); }).then(function (audio) {
+        ctx.close && ctx.close();
+        var rate = 16000, src = audio.getChannelData(0), ratio = audio.sampleRate / rate;
+        var n = Math.floor(src.length / ratio), out = new DataView(new ArrayBuffer(44 + n * 2));
+        function str(o, t) { for (var i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); }
+        str(0, "RIFF"); out.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt ");
+        out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+        out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+        str(36, "data"); out.setUint32(40, n * 2, true);
+        for (var i = 0; i < n; i++) {
+          var v = Math.max(-1, Math.min(1, src[Math.floor(i * ratio)]));
+          out.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+        }
+        return new Blob([out], { type: "audio/wav" });
+      });
+    });
+  }
+
+  function recordToServer(btn) {
+    if (btn._stop) { btn._stop(); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var chunks = [], rec = new MediaRecorder(stream), started = Date.now(), timer;
+      rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+      btn._stop = function () { clearInterval(timer); if (rec.state !== "inactive") rec.stop(); };
+      rec.onstop = function () {
+        btn._stop = null;
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        setState(btn, "busy", "Listening back…");
+        voiceStatus(btn, "Turning your voice note into text…");
+        toWav(new Blob(chunks, { type: rec.mimeType })).then(function (wav) {
+          var fd = new FormData(); fd.append("audio", wav, "voice-note.wav");
+          return fetch("/api/ai/transcribe", { method: "POST", body: fd, credentials: "same-origin", headers: { "X-CSRFToken": csrf } })
+            .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
+        }).then(function (r) {
+          setState(btn, "idle", btn._label);
+          if (r.text) useTranscript(btn, r.text);
+          else if (r.fallback === "browser" && Dictation) { btn.setAttribute("data-voice-mode", "browser"); voiceStatus(btn, "Tap the mic again to use your browser's dictation."); }
+          else voiceStatus(btn, r.error || "Something went wrong. Please type instead.", true);
+        }).catch(function () {
+          setState(btn, "idle", btn._label);
+          voiceStatus(btn, "We couldn't process that recording. Please try again or type instead.", true);
+        });
+      };
+      rec.start();
+      setState(btn, "recording", "Stop 0:00");
+      voiceStatus(btn, "Recording… tap Stop when you're done (up to a minute).");
+      timer = setInterval(function () {
+        var s = Math.floor((Date.now() - started) / 1000);
+        btn.querySelector(".voice-label").textContent = "Stop 0:" + (s < 10 ? "0" : "") + s;
+        if (s >= MAX_SECONDS) btn._stop();
+      }, 250);
+    }).catch(function () {
+      voiceStatus(btn, "We need permission to use your microphone. You can allow it in your browser's address bar, or type instead.", true);
+    });
+  }
+
+  function dictateInBrowser(btn) {
+    if (btn._stop) { btn._stop(); return; }
+    var rec = new Dictation(), said = "";
+    rec.lang = "en-NZ"; rec.interimResults = true; rec.continuous = true;
+    btn._stop = function () { rec.stop(); };
+    rec.onresult = function (e) {
+      said = ""; var interim = "";
+      for (var i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (said += e.results[i][0].transcript) : (interim += e.results[i][0].transcript));
+      voiceStatus(btn, "“" + (said + interim).trim() + "”");
+    };
+    rec.onerror = function (e) {
+      voiceStatus(btn, e.error === "not-allowed" ? "We need permission to use your microphone." : "We didn't catch that. Please try again or type instead.", true);
+    };
+    rec.onend = function () { btn._stop = null; setState(btn, "idle", btn._label); if (said.trim()) useTranscript(btn, said); };
+    rec.start();
+    setState(btn, "recording", "Stop");
+    voiceStatus(btn, "Listening… tap Stop when you're done.");
+  }
+
+  document.querySelectorAll("[data-voice-for]").forEach(function (btn) {
+    var mode = btn.getAttribute("data-voice-mode");
+    if (!(mode === "server" ? canRecord : Dictation)) return; // no way to record here: the box still works by typing
+    btn._label = btn.querySelector(".voice-label").textContent;
+    btn.hidden = false;
+    btn.addEventListener("click", function () {
+      if (btn.getAttribute("data-voice-mode") === "server") recordToServer(btn); else dictateInBrowser(btn);
+    });
+  });
 })();

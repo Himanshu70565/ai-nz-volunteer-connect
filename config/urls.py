@@ -7,6 +7,7 @@ from django.urls import path
 from accounts import views as acc
 from accounts.forms import EmailLoginForm
 from ai import views as ai
+from ai import voice
 from core import api, staff
 from opportunities import views as opp
 from organisations import views as org
@@ -78,6 +79,7 @@ urlpatterns = [
     path("api/opportunities/<int:pk>/register", api.register),
     path("api/categories", api.categories),
     path("api/ai/search", ai.search_api, name="ai_search_api"),
+    path("api/ai/transcribe", voice.transcribe, name="ai_transcribe"),
     path("api/profile", api.profile),
     path("api/volunteer/dashboard", api.volunteer_dashboard),
     path("api/volunteer/registrations", api.volunteer_registrations),

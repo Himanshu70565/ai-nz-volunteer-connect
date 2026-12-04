@@ -1,0 +1,5 @@
+{# Mic button for an AI box. Records a voice note, turns it into text, then submits the form so the AI can act on it. #}
+<button type="button" class="voice-btn" data-voice-for="{{ target }}" data-voice-mode="{% if voice_ai %}server{% else %}browser{% endif %}"
+        aria-label="Record a voice note instead of typing" title="Speak instead of typing" hidden>
+  <span class="voice-ic" aria-hidden="true">🎤</span><span class="voice-label">{{ label|default:"Speak" }}</span>
+</button>

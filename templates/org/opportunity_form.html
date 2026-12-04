@@ -5,8 +5,27 @@
   <a class="tiny" href="{% if opp %}{% url 'org_opportunity' opp.pk %}{% else %}{% url 'org_dashboard' %}{% endif %}">← Back</a>
   <h1>{% if opp %}Edit “{{ opp.title }}”{% else %}Create an opportunity{% endif %}</h1>
   <p class="muted">Clear, friendly details help the right people say yes. Times are in New Zealand time.</p>
+  {% if not opp %}
+  <section class="card ai-writer">
+    <form method="post" action="{% url 'org_opportunity_draft' %}">{% csrf_token %}
+      <label for="ai-note"><strong>✨ Write it for me</strong> <span class="muted">— jot it down the way you'd text a friend, and we'll draft the listing.</span></label>
+      <textarea id="ai-note" name="note" rows="3" maxlength="1500" required
+        placeholder="e.g. need 6 people sat 9am-12pm to plant trees at lyall bay, bring gloves and a water bottle">{{ note }}</textarea>
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <span class="tiny muted">You'll check every field before anything is saved or published.</span>
+        <button class="btn sun">{% if ai_draft %}Redraft{% else %}Draft my listing{% endif %}</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+  {% if ai_draft %}
+  <ul class="messages"><li class="info">
+    <strong>Here's your draft{% if ai_draft.engine == "gemini" %}, written by AI{% endif %}.</strong> Read it through and change anything that isn't right. Nothing is saved until you click Save.
+    {% if ai_draft.to_check %}<div style="margin-top:.4rem"><strong>Still to check:</strong><ul style="margin:.2rem 0 0 1.2rem;list-style:disc">{% for t in ai_draft.to_check %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
+  </li></ul>
+  {% endif %}
   {% if form.errors or shifts.non_form_errors %}<ul class="messages"><li class="error">Please check the highlighted fields below.</li></ul>{% endif %}
-  <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
+  <form method="post" enctype="multipart/form-data" class="stack"{% if not opp %} action="{% url 'org_opportunity_new' %}"{% endif %}>{% csrf_token %}
     {% with f=form %}
     <section class="card"><fieldset><legend>The basics</legend>
       <div class="field"><label for="{{ f.title.id_for_label }}">Opportunity title</label>{{ f.title }}{{ f.title.errors }}</div>

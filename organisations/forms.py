@@ -96,8 +96,8 @@ class OpportunityForm(forms.ModelForm):
 
 class ShiftForm(forms.ModelForm):
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    start = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time"}), label="Start")
-    end = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time"}), label="End")
+    start = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"), label="Start")
+    end = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"), label="End")
 
     class Meta:
         model = Shift

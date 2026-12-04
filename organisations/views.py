@@ -15,6 +15,7 @@ from opportunities import services
 from opportunities.models import Opportunity, Registration, Shift
 
 from accounts.forms import PreferencesForm
+from ai import listing
 
 from .forms import OpportunityForm, OrganisationForm, ShiftFormSet
 from .models import Organisation
@@ -111,6 +112,24 @@ def opportunity_create(request):
         form = OpportunityForm(instance=copy, organisation=request.org)
         return render(request, "org/opportunity_form.html", {"form": form, "shifts": ShiftFormSet(prefix="shifts"), "opp": None, "org": request.org})
     return _save_opportunity(request)
+
+
+@org_required
+@require_POST
+def opportunity_draft(request):
+    """AI listing writer: a rough note → the normal create form, pre-filled. Nothing is saved until they click Save."""
+    note = request.POST.get("note", "").strip()
+    if len(note) < 10:
+        messages.info(request, "Tell us a little more: what's happening, where, when and how many people you need.")
+        return redirect("org_opportunity_new")
+    result = listing.draft(note, request.org)
+    form = OpportunityForm(instance=Opportunity(organisation=request.org), organisation=request.org,
+                           initial={k: v for k, v in result.values.items() if v not in ("", None, [])})
+    formset_class = type("DraftShiftFormSet", (ShiftFormSet,), {"extra": max(1, len(result.shifts))})
+    shifts = formset_class(prefix="shifts", initial=[{k: v for k, v in s.items() if v is not None} for s in result.shifts])
+    audit(request.user, "opportunity.ai_drafted", request.org)
+    return render(request, "org/opportunity_form.html", {"form": form, "shifts": shifts, "opp": None, "org": request.org,
+                                                         "ai_draft": result, "note": note})
 
 
 @org_required

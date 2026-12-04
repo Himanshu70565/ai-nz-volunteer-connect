@@ -52,6 +52,7 @@ urlpatterns = [
     path("org/", org.dashboard, name="org_dashboard"),
     path("org/profile/", org.profile, name="org_profile"),
     path("org/opportunities/new/", org.opportunity_create, name="org_opportunity_new"),
+    path("org/opportunities/draft/", org.opportunity_draft, name="org_opportunity_draft"),
     path("org/opportunities/<int:pk>/", org.opportunity_manage, name="org_opportunity"),
     path("org/opportunities/<int:pk>/edit/", org.opportunity_edit, name="org_opportunity_edit"),
     path("org/opportunities/<int:pk>/action/", org.opportunity_action, name="org_opportunity_action"),

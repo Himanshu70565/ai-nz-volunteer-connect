@@ -3,7 +3,7 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8f4ec;padding:24px 12px">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden">
-<tr><td style="background:#1f5b45;padding:18px 24px;color:#ffffff;font-weight:700;font-size:16px">🌿 {{ brand.name }}</td></tr>
+<tr><td style="background:#0b2233;padding:18px 24px;color:#ffffff;font-weight:700;font-size:16px">{{ brand.name }}</td></tr>
 <tr><td style="padding:28px 24px 8px">
   <h1 style="margin:0 0 8px;font-size:22px;line-height:1.3;color:#1f2a24">{{ heading }}</h1>
   <p style="margin:0 0 16px;font-size:15px;line-height:1.55;color:#40514a">{{ intro }}</p>
@@ -11,7 +11,7 @@
     {% for k, v in details %}<tr><td style="padding:7px 0;font-size:13px;color:#5f6f67;width:110px;vertical-align:top">{{ k }}</td><td style="padding:7px 0;font-size:14px;color:#1f2a24;font-weight:600">{{ v }}</td></tr>{% endfor %}
   </table>{% endif %}
   {% for p in paragraphs %}<p style="margin:0 0 12px;font-size:14px;line-height:1.55;color:#40514a">{{ p }}</p>{% endfor %}
-  {% for label, url in buttons %}<a href="{{ url }}" style="display:inline-block;margin:6px 8px 10px 0;padding:11px 18px;border-radius:999px;background:{% if forloop.first %}#1f5b45{% else %}#eef3ec{% endif %};color:{% if forloop.first %}#ffffff{% else %}#1f5b45{% endif %};font-weight:700;font-size:14px;text-decoration:none">{{ label }}</a>{% endfor %}
+  {% for label, url in buttons %}<a href="{{ url }}" style="display:inline-block;margin:6px 8px 10px 0;padding:11px 18px;border-radius:999px;background:{% if forloop.first %}#0b6e5b{% else %}#dcf0e9{% endif %};color:{% if forloop.first %}#ffffff{% else %}#0b6e5b{% endif %};font-weight:700;font-size:14px;text-decoration:none">{{ label }}</a>{% endfor %}
 </td></tr>
 <tr><td style="padding:12px 24px 24px;font-size:12px;color:#7a877f">Ngā mihi nui, the {{ brand.name }} team · {{ brand.tagline }}</td></tr>
 </table></td></tr></table></body></html>

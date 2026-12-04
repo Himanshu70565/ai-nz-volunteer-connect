@@ -25,6 +25,22 @@
     if (b && !window.confirm(b.getAttribute("data-confirm"))) e.preventDefault();
   });
 
+  // --- Find opportunities: picking a cause or a dropdown option searches straight away
+  var panel = document.querySelector(".search-panel");
+  if (panel) panel.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.name === "category") {
+      var boxes = panel.querySelectorAll("input[name=category]");
+      if (t.hasAttribute("data-chip-all")) boxes.forEach(function (b) { b.checked = b === t; });
+      else {
+        var all = panel.querySelector("[data-chip-all]"), any = false;
+        boxes.forEach(function (b) { if (b !== all && b.checked) any = true; });
+        all.checked = !any;
+      }
+    }
+    if (t.name === "category" || t.tagName === "SELECT" || t.type === "checkbox") panel.submit();
+  });
+
   // --- Location: ask only when the visitor chooses to; never track -----------
   var dlg = document.getElementById("loc-dialog");
   function msg(text) { var m = dlg && dlg.querySelector("[data-loc-msg]"); if (m) m.textContent = text || ""; }

@@ -1,6 +1,7 @@
-from datetime import time
+from datetime import time, timedelta
 
 from django import forms
+from django.utils import timezone
 
 from core import nz_places
 
@@ -9,20 +10,42 @@ from .search import SORTS, SearchParams
 
 DISTANCES = [("", "Any distance"), ("5", "Within 5 km"), ("10", "Within 10 km"), ("25", "Within 25 km"), ("50", "Within 50 km"), ("100", "Within 100 km")]
 TIMES = [("", "Any time"), ("morning", "Morning (before 12pm)"), ("afternoon", "Afternoon (12–5pm)"), ("evening", "Evening (after 5pm)")]
+WHEN = [("", "Any day"), ("today", "Today"), ("weekend", "This weekend"), ("week", "Next 7 days"), ("month", "Next 30 days")]
 TIME_WINDOWS = {"morning": (time(5, 0), time(12, 30)), "afternoon": (time(11, 30), time(17, 30)), "evening": (time(16, 30), time(23, 59))}
 
 
+def when_range(when, today=None):
+    """Turns a plain-language "when" choice into a (from, to) date range."""
+    today = today or timezone.localdate()
+    if when == "today":
+        return today, today
+    if when == "weekend":  # the coming Sat–Sun (or the rest of it, if it's already the weekend)
+        sat = today + timedelta(days=(5 - today.weekday()) % 7) if today.weekday() < 5 else today
+        return sat, today + timedelta(days=6 - today.weekday())
+    if when == "week":
+        return today, today + timedelta(days=6)
+    if when == "month":
+        return today, today + timedelta(days=30)
+    return None, None
+
+
+class ChipSelect(forms.CheckboxSelectMultiple):
+    """Category chips: ignores the empty "All" value so it never fails validation."""
+    def value_from_datadict(self, data, files, name):
+        return [v for v in super().value_from_datadict(data, files, name) if v]
+
+
 class FilterForm(forms.Form):
-    q = forms.CharField(required=False, label="Keywords", widget=forms.TextInput(attrs={"placeholder": "e.g. planting, food bank, tutoring"}))
-    place = forms.CharField(required=False, label="Location", widget=forms.TextInput(attrs={"placeholder": "Suburb, town or city", "list": "nz-places"}))
+    q = forms.CharField(required=False, label="What", widget=forms.TextInput(attrs={"placeholder": "e.g. planting, food bank, animals"}))
+    place = forms.CharField(required=False, label="Where", widget=forms.TextInput(attrs={"placeholder": "Suburb, town or city", "list": "nz-places"}))
+    when = forms.ChoiceField(required=False, choices=WHEN, label="When")
     lat = forms.FloatField(required=False, widget=forms.HiddenInput)
     lng = forms.FloatField(required=False, widget=forms.HiddenInput)
     distance = forms.ChoiceField(required=False, choices=DISTANCES, label="Distance")
     date_from = forms.DateField(required=False, label="From", widget=forms.DateInput(attrs={"type": "date"}))
     date_to = forms.DateField(required=False, label="To", widget=forms.DateInput(attrs={"type": "date"}))
     time = forms.ChoiceField(required=False, choices=TIMES, label="Time of day")
-    category = forms.MultipleChoiceField(required=False, label="Category", widget=forms.CheckboxSelectMultiple)
-    skills = forms.CharField(required=False, label="Skills", widget=forms.TextInput(attrs={"placeholder": "e.g. driving, Excel"}))
+    category = forms.MultipleChoiceField(required=False, label="Cause", widget=ChipSelect)
     organisation = forms.IntegerField(required=False, widget=forms.HiddenInput)
     show_full = forms.BooleanField(required=False, label="Include fully booked")
     no_experience = forms.BooleanField(required=False, label="No experience needed")
@@ -42,10 +65,12 @@ class FilterForm(forms.Form):
         d = self.cleaned_data if self.is_valid() else {}
         p = SearchParams(
             q=(d.get("q") or "").strip()[:100], date_from=d.get("date_from"), date_to=d.get("date_to"),
-            categories=d.get("category") or [], skills=[s.strip() for s in (d.get("skills") or "").split(",") if s.strip()][:5],
+            categories=d.get("category") or [],
             organisation_id=d.get("organisation"), has_places=not d.get("show_full"), no_experience=bool(d.get("no_experience")),
             sort=d.get("sort") or "soonest",
         )
+        if d.get("when"):
+            p.date_from, p.date_to = when_range(d["when"])
         if d.get("time") in TIME_WINDOWS:
             p.time_from, p.time_to = TIME_WINDOWS[d["time"]]
         lat, lng, place = d.get("lat"), d.get("lng"), (d.get("place") or "").strip()

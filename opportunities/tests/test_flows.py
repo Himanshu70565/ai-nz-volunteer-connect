@@ -36,6 +36,23 @@ class PublicBrowsingTests(TestCase):
         self.assertNotContains(r, "Christchurch Planting")
         self.assertContains(r, " km")
 
+    def test_simple_search_page_with_when_and_cause_chips(self):
+        from opportunities.forms import when_range
+        r = self.client.get("/opportunities/")
+        self.assertContains(r, "All causes")
+        self.assertContains(r, 'name="when"')
+        self.assertNotContains(r, 'name="skills"')
+        self.assertNotContains(r, 'name="date_from"')
+        self.assertNotContains(r, "Clear all filters")
+        # "All causes" sends an empty value; it must not break the other filters.
+        r = self.client.get("/opportunities/", {"category": "", "q": "beach"})
+        self.assertContains(r, "Beach Clean-up Volunteer")
+        self.assertContains(r, "Clear all filters")
+        mon = date(2026, 11, 30)
+        self.assertEqual(when_range("weekend", mon), (date(2026, 12, 5), date(2026, 12, 6)))
+        self.assertEqual(when_range("weekend", date(2026, 12, 6)), (date(2026, 12, 6), date(2026, 12, 6)))
+        self.assertEqual(when_range("week", mon), (mon, date(2026, 12, 6)))
+
     def test_location_endpoint_rejects_points_outside_nz_and_rounds(self):
         r = self.client.post("/location/", json.dumps({"lat": 51.5, "lng": -0.12}), content_type="application/json")
         self.assertEqual(r.status_code, 400)

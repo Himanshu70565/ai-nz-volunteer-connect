@@ -72,8 +72,12 @@ def opportunity_list(request):
         o.reasons = explain_match(o, params) if (params.date_from or params.categories or params.has_location) else []
     query = request.GET.copy()
     query.pop("page", None)
+    g = request.GET
+    more_active = any(g.get(k) for k in ("distance", "time", "no_experience", "show_full")) or g.get("sort", "soonest") not in ("", "soonest")
+    filtered = more_active or any(g.get(k) for k in ("q", "place", "when", "category", "date_from", "date_to", "organisation"))
     return render(request, "opp/list.html", {
         "form": form, "page": page, "params": params, "total": page.paginator.count, "query": query.urlencode(),
+        "more_active": more_active, "filtered": filtered,
         "location_not_found": getattr(form, "location_not_found", ""), "places": [p[0] for p in nz_places.PLACES],
     })
 

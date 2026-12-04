@@ -11,6 +11,7 @@ from datetime import date, time
 
 from core import nz_places
 from core.geo import geocode
+from core.timefmt import hour12, short_day
 from opportunities.models import Category
 from opportunities.search import SearchParams, explain_match, search
 
@@ -67,11 +68,11 @@ def _chips(c: SearchCriteria, p: SearchParams, cats):
     if c.date_from:
         df = date.fromisoformat(c.date_from)
         dt = date.fromisoformat(c.date_to) if c.date_to else df
-        chips.append(f"{df:%a %-d %b}" + (f" – {dt:%a %-d %b}" if dt != df else ""))
+        chips.append(short_day(df) + (f" – {short_day(dt)}" if dt != df else ""))
     if c.weekdays and not c.date_from:
         chips.append("Weekends" if c.weekdays == [5, 6] else ", ".join(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][d] for d in c.weekdays))
     if c.start_time or c.end_time:
-        fmt = lambda s: time.fromisoformat(s).strftime("%-I:%M%p").replace(":00", "").lower()  # noqa: E731
+        fmt = lambda s: (lambda t: f"{hour12(t)}:{t:%M%p}")(time.fromisoformat(s)).replace(":00", "").lower()  # noqa: E731
         chips.append(f"{fmt(c.start_time) if c.start_time else 'any time'}–{fmt(c.end_time) if c.end_time else 'late'}")
     if p.place:
         chips.append(f"Within {p.radius_km:g} km of {p.place}")

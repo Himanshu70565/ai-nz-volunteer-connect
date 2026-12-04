@@ -13,8 +13,10 @@
         placeholder="e.g. need 6 people sat 9am-12pm to plant trees at lyall bay, bring gloves and a water bottle">{{ note }}</textarea>
       <div class="row" style="justify-content:space-between;align-items:center">
         <span class="tiny muted">You'll check every field before anything is saved or published.</span>
-        <button class="btn sun">{% if ai_draft %}Redraft{% else %}Draft my listing{% endif %}</button>
+        <span class="row" style="gap:.5rem">{% include "partials/voice_button.html" with target="ai-note" label="Say it instead" %}
+        <button class="btn sun">{% if ai_draft %}Redraft{% else %}Draft my listing{% endif %}</button></span>
       </div>
+      <p class="voice-status tiny" data-voice-status="ai-note" role="status" aria-live="polite"></p>
     </form>
   </section>
   {% endif %}

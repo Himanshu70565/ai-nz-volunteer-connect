@@ -19,8 +19,10 @@
       <span class="spark" aria-hidden="true">✨</span>
       <label for="ai-q2" class="sr-only">Your message</label>
       <textarea id="ai-q2" name="q" rows="2" maxlength="500" required placeholder="Tell us when you're available and how you'd like to help..."></textarea>
+      {% include "partials/voice_button.html" with target="ai-q2" %}
       <button class="btn lg">Send</button>
     </form>
+    <p class="voice-status tiny" data-voice-status="ai-q2" role="status" aria-live="polite"></p>
   </div>
   {% if not result %}<div class="ai-examples" style="margin-top:.4rem">{% for e in examples %}<button type="button" class="chip" data-ai-prompt="{{ e }}">{{ e }}</button>{% endfor %}</div>{% endif %}
   <p class="tiny" style="margin-top:1rem">The AI only interprets your words; every result comes from our live listings. <button type="button" class="linklike tiny" data-ai-new>Start a new search</button></p>

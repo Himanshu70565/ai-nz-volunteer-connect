@@ -4,6 +4,8 @@
     <span class="spark" aria-hidden="true">✨</span>
     <label for="ai-q" class="sr-only">Describe when you're free and how you'd like to help</label>
     <textarea id="ai-q" name="q" rows="2" maxlength="500" required placeholder="Tell us when you're available and how you'd like to help..."></textarea>
+    {% include "partials/voice_button.html" with target="ai-q" %}
     <button class="btn lg">Search</button>
   </form>
+  <p class="voice-status tiny" data-voice-status="ai-q" role="status" aria-live="polite"></p>
 </div>

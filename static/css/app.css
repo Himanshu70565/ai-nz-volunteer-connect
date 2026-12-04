@@ -306,3 +306,17 @@ table.table th { font-size: .76rem; text-transform: uppercase; letter-spacing: .
 
 .prose { max-width: 720px; }
 .prose h2 { margin-top: 1.6rem; }
+
+/* Voice notes: the mic button in the AI boxes */
+.voice-btn { display: inline-flex; align-items: center; gap: .35em; flex: none; padding: .6em .95em; border-radius: 999px;
+  border: 1.5px solid var(--line); background: #fff; font: 650 .92rem var(--font); color: var(--forest); cursor: pointer; }
+.voice-btn:hover { border-color: var(--forest); }
+.voice-btn[data-state="recording"] { background: var(--coral); border-color: var(--coral); color: #fff; animation: voice-pulse 1.2s ease-in-out infinite; }
+.voice-btn[data-state="busy"] { opacity: .7; cursor: wait; }
+.voice-btn[hidden] { display: none; }
+@keyframes voice-pulse { 50% { box-shadow: 0 0 0 6px rgba(226, 119, 95, .25); } }
+@media (prefers-reduced-motion: reduce) { .voice-btn[data-state="recording"] { animation: none; } }
+@media (max-width: 560px) { .ai-box .voice-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
+.voice-status { margin: .35rem .8rem 0; color: var(--ink-2); min-height: 0; }
+.voice-status:empty { display: none; }
+.voice-status.error { color: var(--danger); }

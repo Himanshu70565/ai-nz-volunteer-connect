@@ -159,6 +159,18 @@ class OrganisationFlowTests(TestCase):
         self.assertContains(r, '<option value="13:00">1:00 pm</option>', html=True)
         self.assertNotContains(r, 'type="time"')
 
+    def test_simple_profile_form_saves_and_fills_region(self):
+        r = self.client.get("/org/profile/")
+        for gone in ('name="registration_number"', 'name="logo"', 'name="address"', 'name="region"'):
+            self.assertNotContains(r, gone)
+        r = self.client.post("/org/profile/", {
+            "name": "Coast Care", "organisation_type": "charity", "description": "We look after the coast.", "city": "Petone",
+            "website": "", "contact_person": "Aroha", "contact_email": "team@example.org", "contact_phone": "",
+            "n-notify_new_volunteers": "on"})
+        self.assertRedirects(r, "/org/", fetch_redirect_response=False)
+        self.org.refresh_from_db()
+        self.assertEqual((self.org.name, self.org.city, self.org.region), ("Coast Care", "Petone", "Wellington"))
+
     def test_unverified_org_cannot_publish(self):
         self.org.verification_status = "pending"
         self.org.save()

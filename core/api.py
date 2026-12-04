@@ -210,7 +210,7 @@ def organisations_create(request):
 def organisations_me(request):
     org = get_object_or_404(Organisation, owner=request.user)
     if request.method == "PUT":
-        data = {f: getattr(org, f) for f in OrganisationForm.Meta.fields if f != "logo"} | (_json(request) or {})
+        data = {f: getattr(org, f) for f in OrganisationForm.Meta.fields} | (_json(request) or {})
         form = OrganisationForm(data, instance=org)
         if not form.is_valid():
             return JsonResponse({"errors": form.errors}, status=400)

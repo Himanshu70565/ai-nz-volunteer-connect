@@ -10,30 +10,21 @@ from opportunities.models import Category, Opportunity, Shift
 from .models import Organisation
 
 
-def _check_image(img):
-    if img and getattr(img, "size", 0) > 4 * 1024 * 1024:
-        raise forms.ValidationError("Please use an image under 4 MB.")
-    return img
-
-
 class OrganisationForm(forms.ModelForm):
     class Meta:
         model = Organisation
-        fields = ["name", "organisation_type", "registration_number", "description", "website", "logo", "address", "city",
-                  "region", "contact_person", "contact_email", "contact_phone"]
+        fields = ["name", "organisation_type", "description", "city", "website", "contact_person", "contact_email", "contact_phone"]
         widgets = {"description": forms.Textarea(attrs={"rows": 5})}
+        labels = {"name": "Organisation name", "organisation_type": "Type of organisation", "city": "Town or city"}
         help_texts = {"description": "Who you are and the difference you make. Volunteers read this!",
                       "contact_email": "Volunteer sign-up notifications go here"}
 
-    def clean_logo(self):
-        return _check_image(self.cleaned_data.get("logo"))
-
     def save(self, commit=True):
         org = super().save(commit=False)
-        loc = geocode(", ".join(p for p in [org.address, org.city] if p)) or geocode(org.city)
+        loc = geocode(org.city)  # location and region come from the town; no street address needed
         if loc:
             org.latitude, org.longitude = loc["lat"], loc["lng"]
-            org.region = org.region or loc.get("region", "")
+            org.region = loc.get("region") or org.region
         if commit:
             org.save()
         return org

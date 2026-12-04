@@ -111,20 +111,71 @@
   });
 
   // --- Shift editor ------------------------------------------------------------
+  var rows = document.getElementById("shift-rows");
+  var total = document.getElementById("id_shifts-TOTAL_FORMS");
+  var mins = function (v) { var p = (v || "").split(":"); return p.length === 2 ? +p[0] * 60 + +p[1] : null; };
+
+  function showDuration(row) {
+    var out = row.querySelector("[data-duration]");
+    if (!out) return;
+    var s = mins(row.querySelector("[data-time=start]").value), e = mins(row.querySelector("[data-time=end]").value);
+    if (s === null || e === null) { out.textContent = ""; return; }
+    var d = e > s ? e - s : e + 1440 - s, h = Math.floor(d / 60), m = d % 60;
+    out.textContent = "(" + (h ? h + " h" : "") + (h && m ? " " : "") + (m ? m + " min" : "") + (e <= s ? ", overnight" : "") + ")";
+  }
+
+  function renumber() {  // keep form indexes 0..n-1 after a new row is removed
+    Array.prototype.forEach.call(rows.children, function (row, i) {
+      row.querySelectorAll("[name],[id],[for]").forEach(function (el) {
+        ["name", "id", "for"].forEach(function (a) {
+          if (el.hasAttribute(a)) el.setAttribute(a, el.getAttribute(a).replace(/shifts-\d+-/, "shifts-" + i + "-"));
+        });
+      });
+    });
+    total.value = rows.children.length;
+  }
+
+  if (rows) {
+    rows.querySelectorAll(".shift-row").forEach(showDuration);
+    rows.addEventListener("change", function (e) {
+      var row = e.target.closest(".shift-row");
+      if (!row) return;
+      if (e.target.matches("[data-time=start]")) {
+        // Pick a sensible end time (2 hours later) if none is set yet, or it's now before the start.
+        var end = row.querySelector("[data-time=end]"), s = mins(e.target.value), en = mins(end.value);
+        if (s !== null && (en === null || en <= s)) {
+          var t = Math.min(s + 120, 23 * 60 + 45), v = ("0" + Math.floor(t / 60)).slice(-2) + ":" + ("0" + t % 60).slice(-2);
+          if (end.querySelector("option[value='" + v + "']")) end.value = v;
+        }
+      }
+      showDuration(row);
+    });
+    rows.addEventListener("click", function (e) {
+      var btn = e.target.closest("[data-remove-shift]");
+      if (!btn) return;
+      var row = btn.closest(".shift-row");
+      if (rows.children.length === 1) {  // always keep one row: just clear it
+        row.querySelectorAll("input:not([type=hidden]), select").forEach(function (el) { el.value = ""; });
+        showDuration(row);
+        return;
+      }
+      row.remove();
+      renumber();
+    });
+  }
+
   var add = document.querySelector("[data-add-shift]");
   if (add) add.addEventListener("click", function () {
-    var total = document.getElementById("id_shifts-TOTAL_FORMS");
     var n = parseInt(total.value, 10);
-    var html = document.getElementById("shift-template").innerHTML.replace(/__prefix__/g, n);
-    var rows = document.getElementById("shift-rows");
-    rows.insertAdjacentHTML("beforeend", html);
+    rows.insertAdjacentHTML("beforeend", document.getElementById("shift-template").innerHTML.replace(/__prefix__/g, n));
     total.value = n + 1;
     // Copy the previous row's times and volunteer count to save typing.
-    var prev = rows.children[rows.children.length - 2];
+    var prev = rows.children[rows.children.length - 2], row = rows.lastElementChild;
     if (prev) ["start", "end", "required_volunteers"].forEach(function (f) {
-      var a = prev.querySelector("[name$='-" + f + "']"), b = rows.lastElementChild.querySelector("[name$='-" + f + "']");
+      var a = prev.querySelector("[name$='-" + f + "']"), b = row.querySelector("[name$='-" + f + "']");
       if (a && b) b.value = a.value;
     });
-    rows.lastElementChild.querySelector("input[type=date]").focus();
+    showDuration(row);
+    row.querySelector("input[type=date]").focus();
   });
 })();

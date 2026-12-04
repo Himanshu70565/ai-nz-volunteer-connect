@@ -281,6 +281,10 @@ table.table th { font-size: .76rem; text-transform: uppercase; letter-spacing: .
 .shift-row { display: grid; gap: .6rem; grid-template-columns: 1fr 1fr 1fr 1fr auto; align-items: end; padding: .7rem; background: var(--cream); border-radius: var(--radius-sm); margin-bottom: .5rem; }
 @media (max-width: 680px) { .shift-row { grid-template-columns: 1fr 1fr; } }
 .shift-row .field { margin: 0; }
+.shift-row select { width: 100%; }
+.shift-remove { align-self: center; padding-top: 1.4rem; text-align: center; min-width: 2.2rem; }
+.shift-remove [data-remove-shift] { text-decoration: none; font-size: 1.1rem; color: var(--ink-2); padding: .3rem .5rem; border-radius: 8px; }
+.shift-remove [data-remove-shift]:hover { background: var(--coral-soft); color: #8c2e1a; }
 
 .staff-nav { display: flex; gap: .3rem; flex-wrap: wrap; margin: 1rem 0 1.4rem; }
 

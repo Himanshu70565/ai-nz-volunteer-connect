@@ -144,6 +144,21 @@ class OrganisationFlowTests(TestCase):
         self.client.logout()
         self.assertContains(self.client.get("/opportunities/"), "Tree Planting")
 
+    def test_type_follows_number_of_dates(self):
+        self._post_new()
+        self.assertEqual(Opportunity.objects.get(title="Tree Planting").kind, Opportunity.ONE_TIME)
+        day2 = (timezone.localdate() + timedelta(days=12)).isoformat()
+        self._post_new(title="Weekly Planting", **{"shifts-TOTAL_FORMS": "2", "shifts-1-date": day2, "shifts-1-start": "09:30",
+                                                   "shifts-1-end": "11:45", "shifts-1-required_volunteers": "4"})
+        opp = Opportunity.objects.get(title="Weekly Planting")
+        self.assertEqual((opp.kind, opp.required_volunteers), (Opportunity.SHIFTS, 14))
+
+    def test_shift_times_are_dropdowns_in_nz_format(self):
+        r = self.client.get("/org/opportunities/new/")
+        self.assertContains(r, '<option value="09:30">9:30 am</option>', html=True)
+        self.assertContains(r, '<option value="13:00">1:00 pm</option>', html=True)
+        self.assertNotContains(r, 'type="time"')
+
     def test_unverified_org_cannot_publish(self):
         self.org.verification_status = "pending"
         self.org.save()

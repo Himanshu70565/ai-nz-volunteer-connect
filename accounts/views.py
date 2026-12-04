@@ -105,7 +105,7 @@ def profile(request):
     if user.is_org:
         return redirect("org_profile")
     prof, _ = VolunteerProfile.objects.get_or_create(user=user, defaults={"full_name": user.display_name})
-    form = VolunteerProfileForm(request.POST or None, request.FILES or None, instance=prof, prefix="p")
+    form = VolunteerProfileForm(request.POST or None, instance=prof, prefix="p")
     prefs = PreferencesForm(request.POST or None, instance=user, prefix="n")
     if request.method == "POST" and form.is_valid() and prefs.is_valid():
         form.save()

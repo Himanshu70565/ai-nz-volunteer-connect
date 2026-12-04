@@ -1,34 +1,42 @@
 {% extends "base.html" %}
 {% block title %}My profile · {{ brand.name }}{% endblock %}
 {% block content %}
-<div class="wrap section" style="padding-top:1.5rem;max-width:860px">
+<div class="wrap section" style="padding-top:1.5rem;max-width:720px">
   <h1>My profile</h1>
-  <p class="muted">Only organisations you sign up with see your name, email and skills. Your phone and emergency contact are shared only when you choose to, per event.</p>
-  <form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
-    <fieldset><legend>About you</legend>
-      <div class="grid-2">{% for f in form %}{% if f.name in "full_name phone city suburb availability" %}<div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endif %}{% endfor %}</div>
-      <div class="field"><label for="{{ form.bio.id_for_label }}">{{ form.bio.label }}</label>{{ form.bio }}</div>
-      <div class="field"><label for="{{ form.profile_image.id_for_label }}">Profile photo (optional)</label>{{ form.profile_image }}{{ form.profile_image.errors }}</div>
-    </fieldset>
-    <fieldset><legend>How you'd like to help</legend>
-      <div class="field"><span class="label">{{ form.interests.label }}</span><div class="checks">{% for c in form.interests %}<label class="check">{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div></div>
-      <div class="grid-2"><div class="field"><label for="{{ form.skills.id_for_label }}">Skills</label>{{ form.skills }}<div class="help">{{ form.skills.help_text }}</div></div>
-        <div class="field"><label for="{{ form.languages.id_for_label }}">Languages</label>{{ form.languages }}<div class="help">{{ form.languages.help_text }}</div></div></div>
-      <div class="field"><label for="{{ form.experience.id_for_label }}">Previous volunteering (optional)</label>{{ form.experience }}</div>
-    </fieldset>
-    <fieldset><legend>Privacy & safety</legend>
-      <div class="field"><label class="check">{{ form.share_phone_with_orgs }} <span>Usually share my phone number with organisations I sign up with <span class="tiny" style="display:block">You can change this each time you sign up.</span></span></label></div>
-      <div class="grid-2"><div class="field"><label for="{{ form.emergency_contact_name.id_for_label }}">{{ form.emergency_contact_name.label }} (optional)</label>{{ form.emergency_contact_name }}</div>
-        <div class="field"><label for="{{ form.emergency_contact_phone.id_for_label }}">{{ form.emergency_contact_phone.label }} (optional)</label>{{ form.emergency_contact_phone }}</div></div>
-      <p class="tiny">{{ form.emergency_contact_name.help_text }}</p>
-    </fieldset>
-    <fieldset><legend>Notifications</legend>{% for f in prefs %}{% if f.name != "notify_new_volunteers" %}<div class="field"><label class="check">{{ f }} {{ f.label }}</label></div>{% endif %}{% endfor %}
-      <p class="tiny">Confirmation and cancellation emails are always sent so you know where you stand.</p></fieldset>
+  <p class="muted">Organisations you sign up with see your name, email and skills. Nothing else is shared unless you say so.</p>
+  <form method="post" class="card">{% csrf_token %}
     {{ form.non_field_errors }}
-    <button class="btn lg">Save my profile</button>
+    <div class="grid-2">
+      <div class="field"><label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>{{ form.full_name }}{{ form.full_name.errors }}</div>
+      <div class="field"><label for="{{ form.city.id_for_label }}">{{ form.city.label }}</label>{{ form.city }}{{ form.city.errors }}</div>
+    </div>
+
+    <div class="field"><span class="label">{{ form.interests.label }}</span>
+      <div class="help" style="margin-bottom:.4rem">We use these to suggest opportunities for you.</div>
+      <div class="checks">{% for c in form.interests %}<label class="check">{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div></div>
+
+    <div class="field"><label for="{{ form.skills.id_for_label }}">{{ form.skills.label }}</label>{{ form.skills }}{{ form.skills.errors }}</div>
+
+    <div class="field"><label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>{{ form.phone }}{{ form.phone.errors }}
+      <label class="check" style="margin-top:.5rem">{{ form.share_phone_with_orgs }} {{ form.share_phone_with_orgs.label }}</label>
+      <div class="help">You can still change this each time you sign up.</div></div>
+
+    <details class="field" {% if form.emergency_contact_name.value or form.emergency_contact_name.errors %}open{% endif %}>
+      <summary style="cursor:pointer;font-weight:650">Emergency contact (optional)</summary>
+      <p class="tiny" style="margin:.4rem 0 .6rem">Only shared with an organisation if a role needs it and you agree when you sign up.</p>
+      <div class="grid-2">
+        <div class="field"><label for="{{ form.emergency_contact_name.id_for_label }}">{{ form.emergency_contact_name.label }}</label>{{ form.emergency_contact_name }}</div>
+        <div class="field"><label for="{{ form.emergency_contact_phone.id_for_label }}">{{ form.emergency_contact_phone.label }}</label>{{ form.emergency_contact_phone }}</div>
+      </div>
+    </details>
+
+    <div class="field"><span class="label">Emails</span>
+      {% for f in prefs %}{% if f.name != "notify_new_volunteers" %}<label class="check">{{ f }} {{ f.label }}</label>{% endif %}{% endfor %}
+      <div class="help">Confirmation and cancellation emails are always sent.</div></div>
+
+    <button class="btn lg">Save</button>
   </form>
-  <section class="card flat" style="margin-top:1.2rem"><h2 style="font-size:1.2rem">Your information</h2>
-    <p class="muted">Under the Privacy Act 2020 you can see and correct what we hold about you, or delete your account.</p>
-    <div class="row"><a class="btn light" href="{% url 'export_data' %}">Download my data</a><a class="btn danger" href="{% url 'delete_account' %}">Delete my account</a></div></section>
+  <p class="tiny" style="margin-top:1rem">Your information: <a href="{% url 'export_data' %}">Download my data</a> · <a href="{% url 'delete_account' %}">Delete my account</a></p>
 </div>
+<datalist id="nz-places">{% for p in nz_place_names %}<option value="{{ p }}">{% endfor %}</datalist>
 {% endblock %}

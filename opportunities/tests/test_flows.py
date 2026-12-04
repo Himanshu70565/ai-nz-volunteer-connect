@@ -77,6 +77,19 @@ class VolunteerFlowTests(TestCase):
         self.vol = make_volunteer("aroha@example.com")
         self.client.force_login(self.vol)
 
+    def test_simple_profile_form_saves(self):
+        r = self.client.get("/accounts/profile/")
+        for gone in ("p-bio", "p-languages", "p-experience", "p-availability", "p-suburb", "p-profile_image"):
+            self.assertNotContains(r, f'name="{gone}"')
+        cat = Category.objects.first()
+        r = self.client.post("/accounts/profile/", {"p-full_name": "Aroha Ngata", "p-city": "Wellington", "p-phone": "021 555 0100",
+                                                     "p-interests": [cat.slug], "p-skills": "first aid, cooking", "n-notify_reminders": "on"})
+        self.assertRedirects(r, "/accounts/profile/", fetch_redirect_response=False)
+        prof = self.vol.volunteer_profile
+        prof.refresh_from_db()
+        self.assertEqual((prof.full_name, prof.city, prof.skills, prof.interests), ("Aroha Ngata", "Wellington", ["first aid", "cooking"], [cat.slug]))
+        self.assertIsNotNone(prof.latitude)  # town is enough to work out distances
+
     def test_confirm_participation_then_cancel(self):
         with self.captureOnCommitCallbacks(execute=True):
             r = self.client.post(f"/opportunities/{self.opp.pk}/join/", {"shift": self.shift.pk, "conditions": "on", "commit": "on"})

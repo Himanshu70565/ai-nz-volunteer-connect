@@ -277,6 +277,12 @@ class AISearchTests(TestCase):
     def parse(self, text):
         return validate(parser.parse(text, self.today, self.cats), self.today, {c.slug for c in self.cats})
 
+    def test_typed_search_posted_from_home_page(self):
+        # The home page box posts the words (no ?q= in the URL); this used to be a 500.
+        r = self.client.post("/search/", {"q": "I want to help with animals"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "I want to help with animals")
+
     def test_tomorrow_time_window_and_place(self):
         c = self.parse("I'm available tomorrow from 10 AM to 3 PM. I live in Wellington and can help with community events or environmental activities.")
         self.assertEqual((c.date_from, c.date_to), ("2026-12-04", "2026-12-04"))

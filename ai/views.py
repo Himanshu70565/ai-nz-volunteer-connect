@@ -13,7 +13,7 @@ from .service import SESSION_KEY, run
 
 def search_page(request):
     """Conversational search. Works without JS too: the form posts here."""
-    result = None
+    result, message = None, ""
     if request.method == "POST" or request.GET.get("q"):
         message = request.POST.get("q") or request.GET.get("q", "")
         if request.GET.get("new"):
@@ -21,7 +21,7 @@ def search_page(request):
         result, state = run(message, request.session.get(SESSION_KEY, {}), request.session.get("location"))
         request.session[SESSION_KEY] = state
     return render(request, "ai/search.html", {
-        "result": result, "examples": EXAMPLE_PROMPTS, "ai_live": gemini.configured(),
+        "result": result, "message": message, "examples": EXAMPLE_PROMPTS, "ai_live": gemini.configured(),
         "history": request.session.get(SESSION_KEY, {}).get("history", []),
     })
 

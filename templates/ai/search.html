@@ -8,7 +8,7 @@
   <div style="margin:1rem 0">{% include "partials/location_bar.html" with location=request.session.location %}</div>
   <div class="ai-thread" id="ai-thread" aria-live="polite">
     {% if result %}
-      <div class="bubble user">{{ request.POST.q|default:request.GET.q }}</div>
+      <div class="bubble user">{{ message }}</div>
       {% include "ai/_result.html" %}
     {% else %}
       <div class="bubble ai"><p style="margin:0">Kia ora! 👋 What would you like to do? For example: <em>“I'm free Saturday morning near Petone and love animals.”</em></p></div>

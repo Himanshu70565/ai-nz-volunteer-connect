@@ -1,5 +1,7 @@
 # Aotearoa Volunteer Connect: architecture & plan
 
+![How it works: animated architecture](architecture.gif)
+
 The brief recommended Next.js/TypeScript; the project uses **Python 3.12 + Django 5 +
 PostgreSQL** by the team's choice, with the official Python SDKs for each integration
 (`google-genai` for Gemini, `resend` for email). Everything else follows the brief.
